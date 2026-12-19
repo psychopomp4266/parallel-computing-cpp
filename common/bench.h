@@ -1,7 +1,18 @@
-#ifndef BENCHMARK_UTILS_H
-#define BENCHMARK_UTILS_H
+#ifndef PARALLEL_BENCH_H
+#define PARALLEL_BENCH_H
+
+// ====================================================================
+// bench.h -- shared benchmark harness (was axpy_test/benchmark_utils.h)
+//
+//   Statistics / analyze()   : min, max, mean, median, IQR outliers
+//   calculate_bandwidth()    : bytes moved / time
+//   time_samples()           : warm-up + repeated timing of any callable
+//   calibrate_inner()        : how many calls make one sample long enough
+//   keep()                   : stop the compiler deleting unused results
+// ====================================================================
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <iomanip>
@@ -11,6 +22,73 @@
 
 namespace benchmark
 {
+    // ----------------------------------------------------------------
+    // Timing
+    // ----------------------------------------------------------------
+
+    // steady_clock never jumps backwards (unlike the wall clock). On
+    // MSVC it is QueryPerformanceCounter underneath, which ticks every
+    // ~100 ns. Anything shorter than a few microseconds therefore can't
+    // be timed one call at a time. That is what `inner` is for.
+    using Clock = std::chrono::steady_clock;
+
+    inline double seconds_since(Clock::time_point start)
+    {
+        return std::chrono::duration<double>(Clock::now() - start).count();
+    }
+
+    // If a result is never used, the optimiser may delete the code that
+    // computes it, and you end up timing nothing. Writing it to a
+    // volatile tells the compiler someone will look at it.
+    template <class T>
+    inline void keep(const T& value)
+    {
+        static volatile T sink;
+        sink = value;
+    }
+
+    // Time ONE call of f, then return how many back-to-back calls are
+    // needed for a sample to last about `target_seconds`.
+    template <class F>
+    inline int calibrate_inner(F&& f, double target_seconds = 2e-3)
+    {
+        f();                                 // touch memory, warm caches
+        auto start = Clock::now();
+        f();
+        const double one = seconds_since(start);
+        if (one >= target_seconds || one <= 0.0)
+        {
+            return 1;
+        }
+        return static_cast<int>(target_seconds / one) + 1;
+    }
+
+    // Run f `warmup` times untimed, then collect `samples` timings.
+    // Each sample times `inner` consecutive calls and divides by inner,
+    // so every returned value is seconds per single call of f.
+    template <class F>
+    inline std::vector<double> time_samples(
+        F&& f, int warmup, int samples, int inner = 1)
+    {
+        for (int w = 0; w < warmup; ++w)
+        {
+            for (int k = 0; k < inner; ++k) f();
+        }
+
+        std::vector<double> result(samples);
+        for (int s = 0; s < samples; ++s)
+        {
+            auto start = Clock::now();
+            for (int k = 0; k < inner; ++k) f();
+            result[s] = seconds_since(start) / inner;
+        }
+        return result;
+    }
+
+    // ----------------------------------------------------------------
+    // Statistics (unchanged from benchmark_utils.h)
+    // ----------------------------------------------------------------
+
     struct Statistics
     {
         double min;

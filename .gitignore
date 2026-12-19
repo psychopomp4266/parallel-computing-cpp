@@ -24,3 +24,5 @@
 # OS-generated files
 Thumbs.db
 .DS_Store
+# Build output folders (exe, obj, asm listings)
+build/
