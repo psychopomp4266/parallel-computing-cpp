@@ -98,7 +98,7 @@ Parallel/
 **Checkpoint:** If 10% of a program is serial, what is the maximum speedup on 8 threads? On infinitely many threads?
 Why does a GPU have thousands of lanes but a CPU only dozens?
 
-#### Module 1: Measurement & the roofline (partly done, revisit in depth)
+#### Module 1: Measurement & the roofline ✅ done 2026-12-18 (see 01_measurement/NOTES.md)
 **What you already have:** `axpy_serial.cpp` experiments 1–8: warm-up, repeated runs, min/mean/median,
 Tukey IQR outlier filtering, effective bandwidth.
 
@@ -133,7 +133,7 @@ run with a browser playing video.
 **Checkpoint:** Is AXPY compute-bound or memory-bound? What arithmetic intensity does it have? What is the best
 time you can hope for at N = 10 M given your measured bandwidth?
 
-#### Module 2: Threads with OpenMP (partly done, extend a lot)
+#### Module 2: Threads with OpenMP ✅ done 2026-12-25 (see 02_cpu_threads/NOTES.md)
 **What you already have:** `openmp_test.cpp` (parallel region, `critical`) and `axpy_openmp.cpp`
 (`parallel for` + the same stats).
 

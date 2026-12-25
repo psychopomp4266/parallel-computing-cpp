@@ -52,7 +52,7 @@
 #include <immintrin.h>
 #include <intrin.h>      // __cpuidex
 #include <omp.h>
-#include <windows.h>     // affinity + topology
+#include "../common/topology.h"   // core map + thread pinning
 
 #include <algorithm>
 #include <cstdio>
@@ -158,65 +158,20 @@ static Kernel K(const char* isa)
 // Topology and thread placement
 // --------------------------------------------------------------------
 
-// One entry per physical core: the logical CPUs (SMT siblings) on it.
-static std::vector<std::vector<int>> g_cores;
-
-static void read_topology()
-{
-    DWORD len = 0;
-    GetLogicalProcessorInformation(nullptr, &len);
-    std::vector<SYSTEM_LOGICAL_PROCESSOR_INFORMATION> info(
-        len / sizeof(SYSTEM_LOGICAL_PROCESSOR_INFORMATION));
-    GetLogicalProcessorInformation(info.data(), &len);
-
-    for (auto& e : info)
-    {
-        if (e.Relationship != RelationProcessorCore) continue;
-        std::vector<int> cpus;
-        for (int b = 0; b < 64; ++b)
-        {
-            if (e.ProcessorMask & (ULONG_PTR(1) << b)) cpus.push_back(b);
-        }
-        g_cores.push_back(cpus);
-    }
-}
-
-// Where each OpenMP thread should run.
-//   Spread:  thread k -> core k (first sibling); threads 4..7 -> second
-//            siblings. Up to 4 threads therefore never share a core.
-//   Pack:    fill both siblings of core 0, then core 1, ...
-enum class Placement { Spread, Pack };
-
-static int cpu_for(int thread, Placement p)
-{
-    const int ncores = static_cast<int>(g_cores.size());
-    if (p == Placement::Spread)
-    {
-        const auto& core = g_cores[thread % ncores];
-        return core[(thread / ncores) % core.size()];
-    }
-    const auto& core = g_cores[(thread / 2) % ncores];
-    return core[thread % core.size()];
-}
-
-static void pin_current_thread(int cpu)
-{
-    SetThreadAffinityMask(GetCurrentThread(), DWORD_PTR(1) << cpu);
-}
-
-static void unpin_current_thread()
-{
-    DWORD_PTR proc = 0, sys = 0;
-    GetProcessAffinityMask(GetCurrentProcess(), &proc, &sys);
-    SetThreadAffinityMask(GetCurrentThread(), proc);
-}
+// Moved to common/topology.h (shared with Module 2). Thin local names:
+//   Spread: thread k -> core k; second siblings only after all cores used.
+//   Pack:   fill both siblings of core 0, then core 1, ...
+using topo::Placement;
+static const std::vector<std::vector<int>>& g_cores = topo::cores();
+static void pin_current_thread(int cpu) { topo::pin(cpu); }
+static void unpin_current_thread() { topo::unpin(); }
 
 // Run fn(iters) on `threads` threads, each pinned per `p`.
 static void run_parallel(const Kernel& k, long long iters, int threads, Placement p)
 {
     #pragma omp parallel num_threads(threads)
     {
-        pin_current_thread(cpu_for(omp_get_thread_num(), p));
+        pin_current_thread(topo::cpu_for(omp_get_thread_num(), p));
         benchmark::keep(k.fn(iters));
     }
 }
@@ -282,20 +237,7 @@ static void measure(const char* part, const Kernel& k, int threads,
     const double s = 0.0;   // per-call time no longer meaningful; kept in CSV as 0
 
     // Physical cores actually in use under this placement.
-    std::vector<int> used;
-    for (int t = 0; t < threads; ++t)
-    {
-        const int cpu = cpu_for(t, p);
-        for (int c = 0; c < (int)g_cores.size(); ++c)
-        {
-            if (std::find(g_cores[c].begin(), g_cores[c].end(), cpu) != g_cores[c].end()
-                && std::find(used.begin(), used.end(), c) == used.end())
-            {
-                used.push_back(c);
-            }
-        }
-    }
-    const int ncores = static_cast<int>(used.size());
+    const int ncores = topo::cores_used(threads, p);
     const double per_cycle = ratio / ncores;
 
     std::printf("  %-7s chains=%-3d threads=%d (%s, %d core%s)  clock %.2f GHz  "
@@ -347,7 +289,7 @@ int main(int argc, char** argv)
         return burn(std::atoi(argv[2]), std::atoi(argv[3]));
     }
 
-    read_topology();
+
     std::printf("Topology: %zu physical cores:", g_cores.size());
     for (auto& c : g_cores)
     {

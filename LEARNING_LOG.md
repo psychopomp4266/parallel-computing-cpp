@@ -140,3 +140,233 @@ call re-ran VsDevCmd and appended to PATH again.
 
 **Next section: Module 2 (threads with OpenMP).** Start with the 1/2/4/8-thread versions of the size sweep, including
 copy vs streaming-store copy (the open question from 1.2), then races, reductions and false sharing.
+
+---
+
+## 2.1 Memory bandwidth vs thread count (Module 2, 2026-12-25)
+
+**Concept.** A **thread** is an independent instruction stream sharing the process's memory. OpenMP's
+`#pragma omp parallel` uses **fork-join**: a team of threads starts, each works on its part, and they all join at the
+end. With **static partitioning** each thread gets one contiguous chunk. **Pinning** fixes which core a thread runs
+on. Some resources are per core (L1, L2, FMA units); others are shared by all cores (L3, the DRAM bus).
+
+**Why it matters.** Whether adding threads helps depends on which resource is the bottleneck. Private resources
+scale with cores; shared ones saturate. Every multi-core CPU, and every GPU, has this split. On the GPU it becomes
+"per-SM vs global memory" (Module 6). Memory-bound DL ops (element-wise, norms) behave like the DRAM rows here.
+
+**What we built.** `common/topology.h` (core map + pinning, extracted from `01_measurement/peak_flops.cpp`);
+`02_cpu_threads/bandwidth_threads.cpp` + `build.bat`: read/axpy/copy/copy_nt × 8 sizes × {1,2,3,4,6,8} threads.
+→ `results/bandwidth_threads.csv`.
+
+**Results.** axpy at 128 KB: 176 → **1229 GB/s** on 4 threads (7×). DRAM saturates by ~2 threads at 35–40 GB/s
+(read+write) / 44–50 GB/s (read). T=6 is slower than T=4 in cache. copy == copy_nt at every thread count.
+
+**What to understand.**
+- **Superlinear speedup** is real. Splitting data across cores can move it into a faster cache. More than N× from
+  N cores is a sign the working set changed level, not that threads are magic.
+- Memory-bound code stops scaling once the shared resource (DRAM bus) saturates: here after just 2 of 4 cores.
+  For AXPY at large N, more than 2 threads only add power draw.
+- **Load imbalance:** a parallel loop takes as long as its slowest thread. Unequal hardware (2 threads sharing a
+  core) plus equal chunks makes T=6 slower than T=4.
+- The real DRAM ceiling (35–50 GB/s depending on read/write mix) is what the roofline should use, not 51.2.
+- Physical-limit reasoning settled the 1.2 question: copy at 40 GB/s cannot also pay a hidden read (that would
+  need 60 GB/s), so the CPU skips read-for-ownership on full-line writes.
+
+**Problems.**
+1. Moving the topology code into a header caused two compile errors. A local `cpu_for` wrapper was ambiguous with
+   `topo::cpu_for` (argument-dependent lookup finds both), and `<windows.h>` defines `min`/`max` macros that break
+   `std::min`.
+2. Three predictions failed: DRAM ceiling, linear in-cache scaling, copy_nt advantage.
+
+**Resolution / next.**
+1. Removed the wrapper; added `NOMINMAX` before `<windows.h>` in `common/topology.h`.
+2. Each failed prediction is explained above.
+
+**Next: 2.2.** Compute-bound vs memory-bound scaling side by side, the cost of starting a parallel region
+(fork-join overhead), and measuring Amdahl's serial fraction.
+
+---
+
+## 2.2 When threads pay off: scaling, fork-join overhead, Amdahl (Module 2, 2026-12-25)
+
+**Concept.**
+- **Strong scaling:** a fixed problem, more threads; speedup S(T) = t₁ / t_T.
+- **Fork-join overhead:** the cost of waking threads up and joining them at the end of a parallel region.
+- **Amdahl's law:** with serial fraction s, S(T) ≤ 1 / (s + (1−s)/T), so S can never exceed 1/s.
+- **Static scheduling** (`#pragma omp for schedule(static)`): each thread gets an equal, fixed share of the iterations.
+
+**Why it matters.** It decides whether parallelising is worth it at all: small problems lose to the overhead,
+memory-bound problems hit the shared bus, and any serial part caps the gain. The same reasoning applies on GPUs:
+kernel launch overhead (Module 10), and the serial host code around kernels.
+
+**What we built.** `02_cpu_threads/scaling.cpp` (+ `build.bat`): AXPY vs degree-256 polynomial on 1–8 threads,
+empty-region timing, serial-vs-parallel AXPY by size, and a poly run with a serial fraction s. → `results/scaling.csv`.
+
+**Results.** poly **4.03×** on 4 threads (459 GFLOP/s); axpy **1.25×** max. 5–7 threads ≈ 3×. First region 507 µs,
+later regions ~0.4 µs. Parallel AXPY wins only above ~30–60 K elements. Amdahl fits the 4-thread data within ~10%.
+
+**What to understand.**
+- Scale only what's limited by **per-core** resources. Compute-bound work scales; DRAM-bound work stops after
+  ~2 threads.
+- With a static schedule, a loop runs at the speed of its **slowest** thread. Uneven hardware (shared cores) or
+  uneven work gives stragglers. A simple model (shared-core threads at ~0.6 speed) predicted the 3.0× exactly.
+- Parallel regions are cheap once the thread pool exists (~0.4 µs), but tiny loops still lose. Know your break-even
+  size.
+- Amdahl: shrinking the serial part matters more than adding threads once s ≳ 10%.
+- Pinning 8 threads on a machine with background load creates collisions. "Use all hardware threads" is not
+  automatically best.
+
+**Problems.** The T=2 point in Part A (1.76×) disagrees with the same configuration in Part C (2.04×), and the T=8
+results are erratic. Both come from background load sharing logical CPUs with pinned threads.
+
+**Resolution / next.** Noted the outliers instead of hiding them; the rule stays "repeat and compare". Placement
+imbalance gets fixed in 2.5 with `schedule(dynamic)`.
+**Next: 2.3.** Correctness when threads share data: data races, `critical`, `atomic`, `reduction`, then false
+sharing (2.4) and scheduling (2.5).
+
+---
+
+## 2.2b Measurement robustness: OS noise when every hardware thread is busy (Module 2, 2026-12-25)
+
+**Concept.** In fork-join code the team waits at the join barrier for its slowest thread. If the program occupies
+**every** logical CPU, any other runnable thread (OS service, editor) makes the scheduler pause one of ours, and that
+delay hits the whole team. This is **OS noise / jitter**. Separately, a benchmark's **calibration** step decides how
+long each measurement lasts. If calibration is fooled, the whole measurement can be.
+
+**Why it matters.** HPC systems reserve cores for the OS for exactly this reason. The same "one straggler stalls
+everyone" effect appears in GPU kernels (one slow block), in distributed training (one slow worker per all-reduce,
+Module 17) and in any barrier-synchronised code. A harness that can't detect a disturbed measurement will report
+nonsense with full confidence.
+
+**What we built.** `02_cpu_threads/diag_small_regions.cpp` (per-region timing in 5 pinning modes); `topo::pin_cached`
+in `common/topology.h`; `bench.h` v2 (`calibrate_inner` = fastest of 7 calls, plus `is_noisy()`); `*` markers in
+`bandwidth_threads` output.
+
+**Results.** Before: 8-thread small-size results of 0.0–0.5 GB/s (1000× too slow), reproducible. Per-region
+worst cases with 8 threads: 0.5–34 ms in every pinning mode; re-pinning added ~1.6 µs per region. After both fixes:
+1–3 flagged points per full run, all at T=8; everything else consistent across runs.
+
+**What to understand.**
+- Use all hardware threads only on a quiet, dedicated machine. Otherwise T = cores (4) or T = logical − 1 is often
+  faster *and* more predictable.
+- System calls inside hot parallel regions (affinity, allocation, I/O) cost microseconds and can trigger
+  rescheduling. Do setup once.
+- Robust benchmarking: calibrate on the best of several runs, make every measurement span much longer than typical
+  interference bursts, and flag results whose median is far from the minimum. Also look at raw columns
+  (`inner`, min vs median): they explained this bug.
+- Removing the first suspected cause only moved the symptom. Keep testing until one explanation accounts for all
+  the evidence.
+
+**Problems.** The first fix (`pin_cached`) didn't remove the collapse; it moved it to other sizes. The remaining
+T=8 outliers (e.g. Amdahl s = 0.25, T = 8 = 0.57×) can't be eliminated on a non-dedicated laptop.
+
+**Resolution / next.** Two-part fix, documented; noisy points are flagged rather than hidden.
+**Next: 2.3.** Data races and correct shared updates: `critical`, `atomic`, `reduction`.
+
+---
+
+## 2.3 Data races, critical, atomic, reduction (Module 2, 2026-12-25)
+
+**Concept.** `x += v` on shared memory is load → add → store. Interleaved by two threads, an update is lost: a
+**data race**. In C++ a race is **undefined behaviour**: the compiler assumes it doesn't happen.
+- `critical`: a lock, so only one thread at a time runs the block.
+- `atomic`: a single indivisible hardware instruction (`lock xadd`).
+- `reduction(+:x)`: each thread accumulates privately, and OpenMP combines the partials once at the end.
+
+**Why it matters.** Every shared counter, histogram, sum or gradient accumulation faces this. GPUs have the same
+menu: `atomicAdd`, warp/block reductions (Module 7). Distributed training's all-reduce is a reduction across
+machines (Module 17). And float reductions are why parallel results differ in the last bits.
+
+**What we built.** `02_cpu_threads/races.cpp`: 6 versions of an exactly known integer sum (5 runs each,
+T = 1/4/8), plus a float reduction at T = 1/2/4/8 against a double reference. → `results/races.csv`.
+
+**Results.** race_opt = exactly 1/T of the right answer; race_mem keeps 21–27 % of updates (distinct every run);
+critical 154 ns/elem (4 threads), atomic 12 ns, reduction 0.04 ns (4.8× faster than serial, correct). Float error:
+serial −4.13, parallel +0.87 / −0.88 / +0.62 for T = 2 / 4 / 8.
+
+**What to understand.**
+- A race's damage is unbounded. The compiler's legal assumptions turned it into "lose everything but one thread".
+  Testing can't prove a racy program correct. Reason about sharing instead.
+- Correctness tools have very different costs: lock ≫ atomic ≫ private + combine. **Contention** (many threads,
+  one cache line) makes atomics slower with more threads.
+- Rule: accumulate privately, combine rarely. That's what `reduction` does, and what GPU reductions do per warp and
+  per block.
+- Float addition isn't associative, so parallel order changes results. Fixed schedule = reproducible for a given T.
+  Tree-shaped (parallel) sums are often more accurate than one long serial sum.
+
+**Problems.** My prediction that the optimised race "might look right" was wrong in an instructive way: the result
+was systematically ¼ or ⅛.
+
+**Resolution / next.** Explained by the register-hoisting the compiler is allowed to do under UB.
+**Next: 2.4.** False sharing: threads that *don't* share variables, but do share a cache line.
+
+---
+
+## 2.4 False sharing (Module 2, 2026-12-25)
+
+**Concept.** Caches keep copies coherent per **64-byte line** (MESI protocol: a core must own a line exclusively to
+write it). Two threads writing *different* variables in the *same* line force the line to bounce between their
+cores: **false sharing**. There's no race and the results are correct, but it's slow. The fix is padding/alignment
+(`alignas(64)`, or 128 on Intel because of adjacent-line prefetching).
+
+**Why it matters.** Per-thread counters, statistics, histogram bins, queue heads, or OpenMP partial sums in an array
+`partial[thread_id]` are classic victims. GPUs have an analogue in shared-memory bank conflicts and atomic
+contention (Modules 6–7).
+
+**What we built.** `02_cpu_threads/false_sharing.cpp` v2: plain vs atomic per-thread increments, strides
+8–256 B, 1/2/4/8 threads, Spread vs Pack placement. → `results/false_sharing.csv`.
+
+**Results.** Atomic, same line: 4.4 ns (1 thread) → 17.7 (2 cores) → **46.8 (4 cores)** → 97 (8 threads); padded
+4.6–5.4. Plain (v2): 0.26 ns alone; 4 threads 2.01 ns same line vs 0.30 ns at 128 B. v1 plain showed almost no
+effect.
+
+**What to understand.**
+- False sharing costs scale with how many cores fight over the line (4× → 10× → 22×).
+- Whether it *shows* depends on the access pattern: store buffers and forwarding can hide it for plain stores,
+  atomics (and real-world read-modify-write patterns) expose it. "My test shows no false sharing" proves little.
+- Pad hot per-thread data to 64 B, or better 128 B on Intel.
+- SMT siblings share an L1, so no ping-pong. They do share execution resources (atomic throughput halves).
+
+**Problems.** v1's prediction failed (no effect across cores). v1→v2 changed the plain loop's speed 6× for reasons
+not yet verified (v1 asm not kept).
+
+**Resolution / next.** Hypothesis (store buffer hiding the transfers) → test (atomics can't be hidden) → confirmed.
+Lesson for the method: always keep the asm listing of a version whose results you record.
+**Next: 2.5.** Loop scheduling: static vs dynamic vs guided on uneven work (Mandelbrot), including the T=5–7
+placement imbalance from 2.2.
+
+---
+
+## 2.5 Loop scheduling: static, dynamic, guided (Module 2, 2026-12-25)
+
+**Concept.** A schedule decides which thread runs which iterations. `static`: equal contiguous blocks fixed in
+advance (zero runtime cost). `static,c`: round-robin chunks. `dynamic,c`: threads grab chunks from a shared counter at
+run time (balances automatically; one atomic per grab). `guided`: dynamic with shrinking chunks.
+**Load imbalance** = max thread busy time / mean.
+
+**Why it matters.** Real work is rarely uniform (sparse matrices, ray tracing, variable-length sequences in NLP
+batches, adaptive meshes). The GPU equivalent is how blocks are distributed over SMs and the "tail effect" of the
+last wave (Module 5+). In LLM serving, continuous batching solves the same straggler problem [ECE226 p805–806].
+
+**What we built.** `02_cpu_threads/scheduling.cpp`: Mandelbrot rows (418× cost range) with 5 schedules × T = 4/6/8,
+per-thread busy times; uniform cheap work to measure scheduling overhead. → `results/scheduling.csv`.
+
+**Results.** Mandelbrot speedup at T=4: static 2.29× (imbalance 1.66) → dynamic,1 **3.73× (1.00)**; T=8 dynamic
+**6.69× on 4 cores**. Uniform work: static 0.016 ns/item, dynamic,1 **10.6 ns/item** (660× slower), dynamic,16 1.2.
+
+**What to understand.**
+- Uneven work + static = stragglers. Dynamic scheduling fixes uneven work *and* uneven hardware (shared cores,
+  background load).
+- Dynamic isn't free: each grab is a contended atomic (~10 ns here). Choose a chunk so the work per chunk ≫ 10 ns.
+  Round-robin `static,1` over rows is a cheap middle ground, but over *elements* it kills SIMD and causes false
+  sharing.
+- SMT helps latency-bound code (dependent scalar chains: Mandelbrot 6.7× on 4 cores) and not throughput-bound code
+  (8-chain poly ~0). Same rule as 1.3, now in a real kernel.
+
+**Problems.** guided underperformed my prediction (big early chunks caught the heavy rows).
+
+**Resolution / next.** Explained above. **Module 2 is complete.** The checkpoint questions are in
+`02_cpu_threads/NOTES.md`.
+**Next section: Module 3, SIMD/vectorisation:** auto-vectorisation reports, why loops fail to vectorise (aliasing,
+dependencies), intrinsics, AoS vs SoA, and fixing the ~3 GB/s dependent float sum from 1.4 with multiple accumulators
+and Kahan summation.

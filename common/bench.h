@@ -47,20 +47,41 @@ namespace benchmark
         sink = value;
     }
 
-    // Time ONE call of f, then return how many back-to-back calls are
-    // needed for a sample to last about `target_seconds`.
+    // Return how many back-to-back calls of f are needed for one sample to
+    // last about `target_seconds`.
+    //
+    // v2 (2026-12-25): uses the FASTEST of `tries` timed calls. v1 timed a
+    // single call; if that one call was delayed by the OS (e.g. one thread
+    // of an 8-thread team descheduled during a background burst), inner
+    // came out as 1..5, the whole measurement shrank to ~10-40 ms and
+    // fitted inside the same burst, and even the median was poisoned
+    // (Module 2: 8-thread results of ~0.1 GB/s). The fastest call is the
+    // least-disturbed estimate of the kernel's real speed.
     template <class F>
-    inline int calibrate_inner(F&& f, double target_seconds = 2e-3)
+    inline int calibrate_inner(F&& f, double target_seconds = 2e-3, int tries = 7)
     {
         f();                                 // touch memory, warm caches
-        auto start = Clock::now();
-        f();
-        const double one = seconds_since(start);
-        if (one >= target_seconds || one <= 0.0)
+        double best = 1e30;
+        for (int i = 0; i < tries; ++i)
+        {
+            auto start = Clock::now();
+            f();
+            best = std::min(best, seconds_since(start));
+            if (best >= target_seconds) break;   // long kernels: no need to repeat
+        }
+        if (best >= target_seconds || best <= 0.0)
         {
             return 1;
         }
-        return static_cast<int>(target_seconds / one) + 1;
+        return static_cast<int>(target_seconds / best) + 1;
+    }
+
+    // True when the median sample is more than `ratio` x slower than the
+    // fastest: the measurement was disturbed and should be treated with
+    // suspicion (or repeated).
+    inline bool is_noisy(double median, double min, double ratio = 2.0)
+    {
+        return min > 0.0 && median / min > ratio;
     }
 
     // Run f `warmup` times untimed, then collect `samples` timings.
