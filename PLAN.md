@@ -157,7 +157,7 @@ in a packed array vs padded to 64 B (several times slower for identical work); 6
 **Checkpoint:** Why didn't AXPY get 8× faster? What does `critical` guarantee, and what doesn't it guarantee?
 (Your Chat 1 log already answered part of this: mutual exclusion ≠ ordering.)
 
-#### Module 3: SIMD / vectorisation
+#### Module 3: SIMD / vectorisation ✅ done 2026-12-25 (see 03_simd/NOTES.md)
 **Learn:** SIMD registers (SSE 128, AVX2 256, AVX-512 512 bits; your CPU has all three); auto-vectorisation and
 reading the compiler report (`/Qvec-report:2`); why a loop fails to vectorise (aliasing → `__restrict`,
 loop-carried dependencies, function calls, branches); alignment; tail handling (the same idea as Triton's

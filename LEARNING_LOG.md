@@ -370,3 +370,141 @@ per-thread busy times; uniform cheap work to measure scheduling overhead. → `r
 **Next section: Module 3, SIMD/vectorisation:** auto-vectorisation reports, why loops fail to vectorise (aliasing,
 dependencies), intrinsics, AoS vs SoA, and fixing the ~3 GB/s dependent float sum from 1.4 with multiple accumulators
 and Kahan summation.
+
+---
+
+## 3.1 Auto-vectorisation: what the compiler can and can't do (Module 3, 2026-12-25)
+
+**Concept.** **SIMD** = one instruction on several data elements (AVX2: 8 floats in a 256-bit register).
+**Auto-vectorisation**: the compiler turns a scalar loop into SIMD code, but only when it can prove the result is
+unchanged. Common blockers: dependencies between iterations, possible pointer **aliasing**, calls, control flow,
+non-contiguous access. Float reductions are blocked under strict IEEE semantics, because reordering additions changes
+rounding. `/fp:fast` permits reassociation and FMA contraction.
+
+**Why it matters.** It's the cheapest parallelism there is (no threads, no sync), and within one core it's worth up to
+8× (FP32 AVX2) or more for latency-bound reductions. The same constraints decide whether GPU code is efficient: a warp
+is 32 lanes in lockstep [ECE226 p194, p199], and data dependencies, divergence and non-contiguous access hurt it the
+same way (Modules 6–7).
+
+**What we built.** `03_simd/vec_cases.cpp` (16 loop patterns × vectorised/forced-scalar), `03_simd/build.bat`
+(`/fp:precise` and `/fp:fast` builds with `/Qvec-report:2`), `03_simd/report.py` (joins compiler verdicts with
+timings). → `results/vec_cases_*.csv`.
+
+**Results.** Vectorised: scale 6.5×, relu 3.5×, int→float 3.1×, int sum 5–8×, sqrt 4× (honest), sin 7× (fast only),
+float sum **19×** (fast only). Not vectorised: call/recurrence/scatter (1200), early exit (506), stride 2 (1203),
+gather (1300), conditional store and blend (1100).
+
+**What to understand.**
+- Write loops the vectoriser can prove safe: unit stride, no cross-iteration dependency, no opaque calls, simple
+  selects. Check with `/Qvec-report:2`. Don't assume.
+- A float reduction is serial unless you allow reordering (`/fp:fast`, or do it yourself with multiple accumulators;
+  see 3.2). Reordering trades bit-reproducibility for speed.
+- Speedups are relative. A bad scalar baseline (aliasing, errno handling) inflates them. Report absolute ns/element too.
+- `/fp:fast` changes more than vectorisation: FMA contraction, vector math libraries with different last bits.
+- MSVC is conservative (no gathers, no general if-conversion here). Module 16 compares GCC/Clang.
+
+**Problems.** Warnings fixed (`/std:c++17`, explicit macro marker). A 0.000 ns result: the compiler hoisted a pure
+call out of the timing loop. Fixed with `volatile` function pointers.
+
+**Resolution / next.** **Next: 3.2.** Reductions by hand: multiple accumulators, AVX2/AVX-512 intrinsics, and accuracy
+(float vs double vs Kahan vs pairwise). This fixes the ~3 GB/s dependent float sum from 1.4.
+
+---
+
+## 3.2 Reductions by hand: multiple accumulators, intrinsics, Kahan (Module 3, 2026-12-25)
+
+**Concept.** A reduction (sum, max, dot product, norm) is a dependency chain. Speed comes from breaking it into
+independent partial results: extra accumulators (ILP), SIMD lanes, threads, then combining at the end. Each split
+changes the order of float additions. A float has 24 significant bits: once the running sum is 2²⁴× bigger than the
+addends, they vanish. **Kahan summation** carries the lost low-order bits in a compensation variable. **Intrinsics**
+(`_mm256_add_ps`, …) write SIMD code directly when the compiler won't.
+
+**Why it matters.** Reductions are everywhere in DL: softmax denominators, layer-norm statistics, loss sums, dot
+products in every GEMM, gradient all-reduce. GPU reductions (Module 7) use exactly this structure (per-thread → warp →
+block → grid), and numerical stability in FP16/BF16 (Module 12) is this accuracy problem at lower precision.
+
+**What we built.** `03_simd/reductions.cpp`: 11 summation methods × 4 sizes (L1 → DRAM), bandwidth plus relative
+error against a double-Kahan reference. → `results/reductions.csv`.
+
+**Results.** naive 4.2 GB/s everywhere; scalar ×8 = AVX2 ×1 ≈ 37–40; AVX2 ×8 **208** (L1); AVX-512 ×8 **249** (L1);
+DRAM 24 (1 thread) / 45 (4 threads). At 64 M elements: naive error **50 %**, multi-accumulator 1e-5…1e-6, Kahan and
+double **2.9e-8**; kahan_avx2 at 35 GB/s.
+
+**What to understand.**
+- A latency-bound loop ignores the memory hierarchy (4.2 GB/s from L1 or DRAM alike). Fix the dependency chain first.
+- Independent chains are what matter, whether they come from accumulators, lanes or threads. Here they multiplied
+  to 50×.
+- AVX-512's advantage appears when the limit is *instructions* (loads per cycle), not FLOPs.
+- Blocked/partial sums are faster **and** more accurate than one long sum. A naive float sum of tens of millions of
+  values can be wildly wrong (50 %).
+- Compensated summation (Kahan) gives float results at the rounding floor. Vectorised, it costs little.
+- Compiler flags can delete numerical tricks (`/fp:fast` vs Kahan). Know what reassociation permits.
+
+**Problems.** None new; the AVX-512 prediction was wrong (explained above).
+
+**Resolution / next.** **Next: 3.3.** Branches vs masks: branch prediction (sorted vs random data), branchless code,
+and AVX2 masked/blend intrinsics for the conditional loops MSVC refused to vectorise in 3.1.
+
+---
+
+## 3.3 Branches vs masks (Module 3, 2026-12-25)
+
+**Concept.** CPUs **predict** branches and execute ahead speculatively. A misprediction flushes the pipeline (~20
+cycles here). **Branchless** code computes both outcomes and selects with a bitmask: no prediction needed, but always
+pays for both paths. SIMD can only work branchless (compare → mask → `and`/`blendv`/`maskstore`). GPUs run divergent
+warps the same way: both paths, masked (Module 7).
+
+**Why it matters.** Filters, thresholds, ReLU, clipping, sparse/conditional updates, top-k. Data-dependent branches
+on random data are a hidden 5–10× slowdown. On GPUs, divergence within a warp similarly serialises both paths.
+
+**What we built.** `03_simd/branches.cpp`: filtered sum and conditional store; branchy / branchless / AVX2 mask
+(`_mm256_cmp_ps`, `_mm256_and_ps`, `_mm256_blendv_ps`, `_mm256_maskstore_ps`) on sorted / random / periodic / 99 %
+data. → `results/branches.csv`.
+
+**Results.** Filtered sum: branchy 0.56 (sorted) / **2.8 (random)** / 0.42 (periodic) ns; branchless 0.85
+everywhere; AVX2 mask **0.036** everywhere. Conditional store: branchy 0.27 / 2.7 ns; maskstore 0.083 ns.
+Misprediction ≈ 20 cycles.
+
+**What to understand.**
+- Branch cost depends on the **data**, not the code: the same loop is 5–10× slower on random input.
+- Branchless scalar is a trade-off (always pays both paths); SIMD masks are the real win, and they're what MSVC
+  couldn't generate for us in 3.1.
+- Benchmarks of branchy code must state the data distribution, or they mean nothing.
+- Ground truth must come from a more precise computation (double), not from the "simple" version.
+
+**Problems.** A false correctness failure (float reference near 2²⁴). Fixed with a double reference.
+
+**Resolution / next.** **Next: 3.4.** Data layout: array-of-structs vs struct-of-arrays, and how layout decides
+whether code can be vectorised and how many bytes it drags through memory.
+
+---
+
+## 3.4 Data layout: AoS vs SoA vs AoSoA (Module 3, 2026-12-25)
+
+**Concept.** **AoS** (array of structs) stores each object's fields together; **SoA** (struct of arrays) stores each
+field contiguously; **AoSoA** stores blocks of N objects in SoA form. SIMD wants the same field of consecutive
+elements in consecutive memory. Caches and DRAM move whole lines, so unused fields in a line still cost bandwidth.
+
+**Why it matters.** Layout often decides performance more than the algorithm: particle/physics codes, database column
+stores, and in DL the tensor layout (NCHW vs NHWC, interleaved vs planar complex), weight packing for GEMM kernels,
+and on GPUs **memory coalescing** (Module 6), which is SoA-vs-AoS for 32 threads at a time.
+
+**What we built.** `03_simd/layout.cpp` v2: move / energy / scale_x over AoS, SoA, AoSoA (auto-vectorised) and AoSoA
+(intrinsics), in L2 and DRAM; asm inspected (`build/layout.asm`). → `results/layout.csv`.
+
+**Results.** L2 move: AoS 1.70, SoA **0.24**, AoSoA-auto 1.37, AoSoA-intrinsics **0.21** ns/particle. DRAM scale_x:
+AoS 2.1, SoA **0.25** (8.6×), AoSoA-intrinsics 1.20.
+
+**What to understand.**
+- Prefer SoA (or AoSoA) for data processed in bulk. AoS forces shuffles and wastes cache-line bytes.
+- "Vectorized" in a compiler report says nothing about quality. Read the asm (78 `vmovss` + 72 `vinsertps` for 11
+  multiplies).
+- Separate *layout* effects from *compiler* effects: AoSoA looked bad only because MSVC generated poor code for it.
+- In DRAM-bound code, time ≈ bytes actually moved. Count useful vs fetched bytes, including prefetcher pairs.
+
+**Problems.** v1 suggested AoSoA ≈ AoS. The asm showed it was the compiler's element-by-element code.
+
+**Resolution / next.** Added an intrinsics AoSoA → matches SoA. **Module 3 is complete.** Checkpoint questions are in
+`03_simd/NOTES.md`.
+**Next section: Module 4, CPU memory hierarchy & GEMM:** strided access, transpose, loop order, cache blocking/tiling
+(arithmetic intensity of a tile [ECE226 p504–506]), SIMD + threads, compared with a BLAS library.
