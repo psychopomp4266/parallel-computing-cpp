@@ -1,0 +1,461 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="544.5pt" height="312.513285pt" viewBox="0 0 544.5 312.513285" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-25T13:27:42.550831</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 312.513285 
+L 544.5 312.513285 
+L 544.5 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 79.2936 37.906768 
+L 422.7984 37.906768 
+Q 427.0392 37.906768 427.0392 33.671351 
+L 427.0392 17.788541 
+Q 427.0392 13.553124 422.7984 13.553124 
+L 79.2936 13.553124 
+Q 75.0528 13.553124 75.0528 17.788541 
+L 75.0528 33.671351 
+Q 75.0528 37.906768 79.2936 37.906768 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #e3effc; stroke: #257de0; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 73.9926 84.496346 
+L 247.8654 84.496346 
+Q 252.1062 84.496346 252.1062 80.26093 
+L 252.1062 55.907286 
+Q 252.1062 51.67187 247.8654 51.67187 
+L 73.9926 51.67187 
+Q 69.7518 51.67187 69.7518 55.907286 
+L 69.7518 80.26093 
+Q 69.7518 84.496346 73.9926 84.496346 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 307.2366 84.496346 
+L 502.3134 84.496346 
+Q 506.5542 84.496346 506.5542 80.26093 
+L 506.5542 55.907286 
+Q 506.5542 51.67187 502.3134 51.67187 
+L 307.2366 51.67187 
+Q 302.9958 51.67187 302.9958 55.907286 
+L 302.9958 80.26093 
+Q 302.9958 84.496346 307.2366 84.496346 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fce3e3; stroke: #ec4647; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 73.9926 127.909362 
+L 247.8654 127.909362 
+Q 252.1062 127.909362 252.1062 123.673946 
+L 252.1062 99.320303 
+Q 252.1062 95.084886 247.8654 95.084886 
+L 73.9926 95.084886 
+Q 69.7518 95.084886 69.7518 99.320303 
+L 69.7518 123.673946 
+Q 69.7518 127.909362 73.9926 127.909362 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 307.2366 127.909362 
+L 502.3134 127.909362 
+Q 506.5542 127.909362 506.5542 123.673946 
+L 506.5542 99.320303 
+Q 506.5542 95.084886 502.3134 95.084886 
+L 307.2366 95.084886 
+Q 302.9958 95.084886 302.9958 99.320303 
+L 302.9958 123.673946 
+Q 302.9958 127.909362 307.2366 127.909362 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fce3e3; stroke: #ec4647; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 73.9926 171.322378 
+L 247.8654 171.322378 
+Q 252.1062 171.322378 252.1062 167.086962 
+L 252.1062 142.733319 
+Q 252.1062 138.497903 247.8654 138.497903 
+L 73.9926 138.497903 
+Q 69.7518 138.497903 69.7518 142.733319 
+L 69.7518 167.086962 
+Q 69.7518 171.322378 73.9926 171.322378 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 307.2366 171.322378 
+L 502.3134 171.322378 
+Q 506.5542 171.322378 506.5542 167.086962 
+L 506.5542 142.733319 
+Q 506.5542 138.497903 502.3134 138.497903 
+L 307.2366 138.497903 
+Q 302.9958 138.497903 302.9958 142.733319 
+L 302.9958 167.086962 
+Q 302.9958 171.322378 307.2366 171.322378 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fce3e3; stroke: #ec4647; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 73.9926 214.735395 
+L 247.8654 214.735395 
+Q 252.1062 214.735395 252.1062 210.499978 
+L 252.1062 186.146335 
+Q 252.1062 181.910919 247.8654 181.910919 
+L 73.9926 181.910919 
+Q 69.7518 181.910919 69.7518 186.146335 
+L 69.7518 210.499978 
+Q 69.7518 214.735395 73.9926 214.735395 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_10">
+    <path d="M 307.2366 214.735395 
+L 502.3134 214.735395 
+Q 506.5542 214.735395 506.5542 210.499978 
+L 506.5542 186.146335 
+Q 506.5542 181.910919 502.3134 181.910919 
+L 307.2366 181.910919 
+Q 302.9958 181.910919 302.9958 186.146335 
+L 302.9958 210.499978 
+Q 302.9958 214.735395 307.2366 214.735395 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fce3e3; stroke: #ec4647; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 73.9926 258.148411 
+L 247.8654 258.148411 
+Q 252.1062 258.148411 252.1062 253.912995 
+L 252.1062 229.559351 
+Q 252.1062 225.323935 247.8654 225.323935 
+L 73.9926 225.323935 
+Q 69.7518 225.323935 69.7518 229.559351 
+L 69.7518 253.912995 
+Q 69.7518 258.148411 73.9926 258.148411 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_12">
+    <path d="M 307.2366 258.148411 
+L 502.3134 258.148411 
+Q 506.5542 258.148411 506.5542 253.912995 
+L 506.5542 229.559351 
+Q 506.5542 225.323935 502.3134 225.323935 
+L 307.2366 225.323935 
+Q 302.9958 225.323935 302.9958 229.559351 
+L 302.9958 253.912995 
+Q 302.9958 258.148411 307.2366 258.148411 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #e3effc; stroke: #257de0; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_13">
+    <path d="M 73.9926 311.091114 
+L 247.8654 311.091114 
+Q 252.1062 311.091114 252.1062 306.855697 
+L 252.1062 286.73747 
+Q 252.1062 282.502054 247.8654 282.502054 
+L 73.9926 282.502054 
+Q 69.7518 282.502054 69.7518 286.73747 
+L 69.7518 306.855697 
+Q 69.7518 311.091114 73.9926 311.091114 
+z
+" clip-path="url(#p6e7b83a83b)" style="fill: #dcefe0; stroke: #008a17; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #1f1f1f" x="251.046" y="27.771196" transform="rotate(-0 251.046 27.771196)">Loop not vectorised? Ask in order (each question names a problem):</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(107.905453 65.777852)">Non-unit stride, while/do loop,</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(116.061328 74.370801)">or a complicated counter?</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(352.787391 65.755382)">506 / 1301 / 1203: rewrite as a</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(343.552922 74.27871)">plain for-loop over contiguous data</text>
+   </g>
+   <g id="patch_14">
+    <path d="M 251.046 68.084108 
+Q 277.551 68.084108 302.826163 68.084108 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 299.026163 66.184108 
+L 302.826163 68.084108 
+L 299.026163 69.984108 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_4">
+    <g id="patch_15">
+     <path d="M 267.826 68.525489 
+L 287.276 68.525489 
+L 287.276 52.81877 
+L 267.826 52.81877 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="277.551" y="62.642989" transform="rotate(-0 277.551 62.642989)">yes</text>
+   </g>
+   <g id="patch_16">
+    <path d="M 160.929 83.437492 
+Q 160.929 89.790616 160.929 94.913903 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 162.829 91.113903 
+L 160.929 94.913903 
+L 159.029 91.113903 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_5">
+    <g id="patch_17">
+     <path d="M 163.9837 97.544522 
+L 181.1987 97.544522 
+L 181.1987 82.03671 
+L 163.9837 82.03671 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="172.5912" y="91.860929" transform="rotate(-0 172.5912 91.860929)">no</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(119.467734 109.301927)">Iteration i needs a result</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(129.812484 117.825255)">from iteration i-1?</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(346.203094 109.295452)">1200: a recurrence. Restructure, or</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(361.942641 117.735906)">use several accumulators</text>
+   </g>
+   <g id="patch_18">
+    <path d="M 251.046 111.497124 
+Q 277.551 111.497124 302.826163 111.497124 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 299.026163 109.597124 
+L 302.826163 111.497124 
+L 299.026163 113.397124 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_8">
+    <g id="patch_19">
+     <path d="M 267.826 111.938505 
+L 287.276 111.938505 
+L 287.276 96.231787 
+L 267.826 96.231787 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="277.551" y="106.056005" transform="rotate(-0 277.551 106.056005)">yes</text>
+   </g>
+   <g id="patch_20">
+    <path d="M 160.929 126.850508 
+Q 160.929 133.203632 160.929 138.326919 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 162.829 134.526919 
+L 160.929 138.326919 
+L 159.029 134.526919 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_9">
+    <g id="patch_21">
+     <path d="M 163.9837 140.957539 
+L 181.1987 140.957539 
+L 181.1987 125.449726 
+L 163.9837 125.449726 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="172.5912" y="135.273945" transform="rotate(-0 172.5912 135.273945)">no</text>
+   </g>
+   <g id="text_10">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(112.913297 152.659414)">Calls a non-inlined function,</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(125.162953 161.182742)">if/else, or exits early?</text>
+   </g>
+   <g id="text_11">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(347.275594 152.756381)">1200 / 1100 / 506: inline it, or use</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(357.823266 161.196834)">mask / blend intrinsics (3.3)</text>
+   </g>
+   <g id="patch_22">
+    <path d="M 251.046 154.910141 
+Q 277.551 154.910141 302.826163 154.910141 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 299.026163 153.010141 
+L 302.826163 154.910141 
+L 299.026163 156.810141 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_12">
+    <g id="patch_23">
+     <path d="M 267.826 155.351522 
+L 287.276 155.351522 
+L 287.276 139.644803 
+L 267.826 139.644803 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="277.551" y="149.469022" transform="rotate(-0 277.551 149.469022)">yes</text>
+   </g>
+   <g id="patch_24">
+    <path d="M 160.929 170.263524 
+Q 160.929 176.616649 160.929 181.739936 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 162.829 177.939936 
+L 160.929 181.739936 
+L 159.029 177.939936 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_13">
+    <g id="patch_25">
+     <path d="M 163.9837 184.370555 
+L 181.1987 184.370555 
+L 181.1987 168.862742 
+L 163.9837 168.862742 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="172.5912" y="178.686961" transform="rotate(-0 172.5912 178.686961)">no</text>
+   </g>
+   <g id="text_14">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(116.975391 196.093149)">A float reduction (s += ...)</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(129.997734 204.616477)">under /fp:precise?</text>
+   </g>
+   <g id="text_15">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(363.880453 196.03762)">1105: /fp:fast, or several</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(358.383891 204.630569)">accumulators by hand (3.2)</text>
+   </g>
+   <g id="patch_26">
+    <path d="M 251.046 198.323157 
+Q 277.551 198.323157 302.826163 198.323157 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 299.026163 196.423157 
+L 302.826163 198.323157 
+L 299.026163 200.223157 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_16">
+    <g id="patch_27">
+     <path d="M 267.826 198.764538 
+L 287.276 198.764538 
+L 287.276 183.057819 
+L 267.826 183.057819 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="277.551" y="192.882038" transform="rotate(-0 277.551 192.882038)">yes</text>
+   </g>
+   <g id="patch_28">
+    <path d="M 160.929 213.676541 
+Q 160.929 220.029665 160.929 225.152952 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 162.829 221.352952 
+L 160.929 225.152952 
+L 159.029 221.352952 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_17">
+    <g id="patch_29">
+     <path d="M 163.9837 227.783571 
+L 181.1987 227.783571 
+L 181.1987 212.275759 
+L 163.9837 212.275759 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="172.5912" y="222.099977" transform="rotate(-0 172.5912 222.099977)">no</text>
+   </g>
+   <g id="text_18">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #1f1f1f" x="160.929" y="243.705673" transform="rotate(-0 160.929 243.705673)">Pointers that might overlap?</text>
+   </g>
+   <g id="text_19">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(349.633266 239.542728)">compiler adds a run-time check;</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(370.736531 248.062552)">__restrict removes it</text>
+   </g>
+   <g id="patch_30">
+    <path d="M 251.046 241.736173 
+Q 277.551 241.736173 302.826163 241.736173 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 299.026163 239.836173 
+L 302.826163 241.736173 
+L 299.026163 243.636173 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_20">
+    <g id="patch_31">
+     <path d="M 267.826 242.177554 
+L 287.276 242.177554 
+L 287.276 226.470835 
+L 267.826 226.470835 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="277.551" y="236.295054" transform="rotate(-0 277.551 236.295054)">yes</text>
+   </g>
+   <g id="patch_32">
+    <path d="M 160.929 257.089557 
+Q 160.929 270.325232 160.929 282.331071 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 162.829 278.531071 
+L 160.929 282.331071 
+L 159.029 278.531071 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_21">
+    <g id="patch_33">
+     <path d="M 163.9837 278.079139 
+L 181.1987 278.079139 
+L 181.1987 262.571326 
+L 163.9837 262.571326 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="172.5912" y="272.395545" transform="rotate(-0 172.5912 272.395545)">no</text>
+   </g>
+   <g id="patch_34">
+    <path d="M 160.929 36.847914 
+Q 160.929 44.789319 160.929 51.500887 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 162.829 47.700887 
+L 160.929 51.500887 
+L 159.029 47.700887 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_22">
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(106.673906 294.566576)">Vectorised. Now check the asm:</text>
+    <text style="font-size: 7.8px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(100.446703 303.007029)">real vector loads, or vinsertps (3.4)?</text>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="p6e7b83a83b">
+   <rect x="7.2" y="7.2" width="530.1" height="293.832"/>
+  </clipPath>
+ </defs>
+</svg>

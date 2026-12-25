@@ -1,0 +1,102 @@
+[
+  {
+    "file": "learn_assets/web/ComputerMemoryHierarchy.svg",
+    "title": "ComputerMemoryHierarchy.svg",
+    "section": "1.2",
+    "caption": "The memory hierarchy: each level is larger but slower than the one above.",
+    "author": "ComputerMemoryHierarchy.png: User:Danlash at en.wikipedia.org",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:ComputerMemoryHierarchy.svg"
+  },
+  {
+    "file": "learn_assets/web/Example_of_a_naive_Roofline_model.svg",
+    "title": "Example of a naive Roofline model.svg",
+    "section": "1.3",
+    "caption": "The roofline model: attainable performance is the lower of peak compute and bandwidth x arithmetic intensity.",
+    "author": "Giu.natale",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Example_of_a_naive_Roofline_model.svg"
+  },
+  {
+    "file": "learn_assets/web/Hyper-threaded_CPU.png",
+    "title": "Hyper-threaded CPU.png",
+    "section": "1.3",
+    "caption": "Simultaneous multithreading (Intel Hyper-Threading): two hardware threads share one core's execution units.",
+    "author": "Hellis",
+    "license": "Public domain",
+    "license_url": "",
+    "page": "https://commons.wikimedia.org/wiki/File:Hyper-threaded_CPU.png"
+  },
+  {
+    "file": "learn_assets/web/Pipeline_4_stage.svg",
+    "title": "Pipeline, 4 stage.svg",
+    "section": "1.3",
+    "caption": "An instruction pipeline: several instructions are in flight at once, each in a different stage. Independent instructions keep it full (ILP).",
+    "author": "en:User:Cburnett",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Pipeline,_4_stage.svg"
+  },
+  {
+    "file": "learn_assets/web/Fork_join.svg",
+    "title": "Fork join.svg",
+    "section": "2.1",
+    "caption": "The fork-join model used by OpenMP: a master thread forks a team for each parallel region and joins it at the end.",
+    "author": "Wikipedia user A1",
+    "license": "CC BY 3.0",
+    "license_url": "https://creativecommons.org/licenses/by/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Fork_join.svg"
+  },
+  {
+    "file": "learn_assets/web/AmdahlsLaw.svg",
+    "title": "AmdahlsLaw.svg",
+    "section": "2.2",
+    "caption": "Amdahl's law: speedup vs number of processors for different parallel fractions.",
+    "author": "Daniels220 at English Wikipedia",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:AmdahlsLaw.svg"
+  },
+  {
+    "file": "learn_assets/web/MESI_State_Transaction_Diagram.svg",
+    "title": "MESI State Transaction Diagram.svg",
+    "section": "2.4",
+    "caption": "The MESI cache-coherence protocol: the four states (Modified, Exclusive, Shared, Invalid) a cache line moves between when cores read and write it. False sharing is this machinery working hard on a line nobody logically shares.",
+    "author": "Ferry24.Milan",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:MESI_State_Transaction_Diagram.svg"
+  },
+  {
+    "file": "learn_assets/web/SIMD2.svg",
+    "title": "SIMD2.svg",
+    "section": "3.1",
+    "caption": "SIMD: one instruction operates on several data elements at once.",
+    "author": "Vadikus",
+    "license": "CC BY-SA 4.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:SIMD2.svg"
+  },
+  {
+    "file": "learn_assets/web/Branch_prediction_2bit_saturating_counter-dia.svg",
+    "title": "Branch prediction 2bit saturating counter-dia.svg",
+    "section": "3.3",
+    "caption": "A 2-bit saturating counter, a basic building block of branch predictors.",
+    "author": "Branch_prediction_2bit_saturating_counter.gif: Afog derivative work: ENORMATOR (talk)",
+    "license": "CC BY-SA 3.0",
+    "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Branch_prediction_2bit_saturating_counter-dia.svg"
+  },
+  {
+    "file": "learn_assets/web/Matrix_multiplication_diagram_2.svg",
+    "title": "Matrix multiplication diagram 2.svg",
+    "section": "4",
+    "caption": "Matrix multiplication: each output element is a dot product of a row and a column (used in Module 4).",
+    "author": "Lakeworks",
+    "license": "CC BY-SA 3.0",
+    "license_url": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Matrix_multiplication_diagram_2.svg"
+  }
+]

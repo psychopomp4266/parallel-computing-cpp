@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN"
+  "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" width="544.5pt" height="269.424pt" viewBox="0 0 544.5 269.424" xmlns="http://www.w3.org/2000/svg" version="1.1">
+ <metadata>
+  <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+   <cc:Work>
+    <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
+    <dc:date>2026-12-25T13:27:41.170758</dc:date>
+    <dc:format>image/svg+xml</dc:format>
+    <dc:creator>
+     <cc:Agent>
+      <dc:title>Matplotlib v3.11.2, https://matplotlib.org/</dc:title>
+     </cc:Agent>
+    </dc:creator>
+   </cc:Work>
+  </rdf:RDF>
+ </metadata>
+ <defs>
+  <style type="text/css">*{stroke-linejoin: round; stroke-linecap: butt}</style>
+ </defs>
+ <g id="figure_1">
+  <g id="patch_1">
+   <path d="M 0 269.424 
+L 544.5 269.424 
+L 544.5 0 
+L 0 0 
+z
+" style="fill: #ffffff"/>
+  </g>
+  <g id="axes_1">
+   <g id="patch_2">
+    <path d="M 180.0126 49.023936 
+L 364.4874 49.023936 
+Q 368.7282 49.023936 368.7282 44.943552 
+L 368.7282 20.461248 
+Q 368.7282 16.380864 364.4874 16.380864 
+L 180.0126 16.380864 
+Q 175.7718 16.380864 175.7718 20.461248 
+L 175.7718 44.943552 
+Q 175.7718 49.023936 180.0126 49.023936 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #e3effc; stroke: #257de0; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_3">
+    <path d="M 185.3136 97.478496 
+L 359.1864 97.478496 
+Q 363.4272 97.478496 363.4272 93.398112 
+L 363.4272 68.915808 
+Q 363.4272 64.835424 359.1864 64.835424 
+L 185.3136 64.835424 
+Q 181.0728 64.835424 181.0728 68.915808 
+L 181.0728 93.398112 
+Q 181.0728 97.478496 185.3136 97.478496 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_4">
+    <path d="M 26.2836 97.478496 
+L 136.5444 97.478496 
+Q 140.7852 97.478496 140.7852 93.398112 
+L 140.7852 68.915808 
+Q 140.7852 64.835424 136.5444 64.835424 
+L 26.2836 64.835424 
+Q 22.0428 64.835424 22.0428 68.915808 
+L 22.0428 93.398112 
+Q 22.0428 97.478496 26.2836 97.478496 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #fce3e3; stroke: #ec4647; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_5">
+    <path d="M 185.3136 148.483296 
+L 359.1864 148.483296 
+Q 363.4272 148.483296 363.4272 144.402912 
+L 363.4272 119.920608 
+Q 363.4272 115.840224 359.1864 115.840224 
+L 185.3136 115.840224 
+Q 181.0728 115.840224 181.0728 119.920608 
+L 181.0728 144.402912 
+Q 181.0728 148.483296 185.3136 148.483296 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_6">
+    <path d="M 20.9826 203.313456 
+L 163.0494 203.313456 
+Q 167.2902 203.313456 167.2902 199.233072 
+L 167.2902 167.100048 
+Q 167.2902 163.019664 163.0494 163.019664 
+L 20.9826 163.019664 
+Q 16.7418 163.019664 16.7418 167.100048 
+L 16.7418 199.233072 
+Q 16.7418 203.313456 20.9826 203.313456 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #fce3e3; stroke: #ec4647; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_7">
+    <path d="M 206.5176 203.313456 
+L 337.9824 203.313456 
+Q 342.2232 203.313456 342.2232 199.233072 
+L 342.2232 167.100048 
+Q 342.2232 163.019664 337.9824 163.019664 
+L 206.5176 163.019664 
+Q 202.2768 163.019664 202.2768 167.100048 
+L 202.2768 199.233072 
+Q 202.2768 203.313456 206.5176 203.313456 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #dcefe0; stroke: #008a17; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_8">
+    <path d="M 386.7516 203.313456 
+L 518.2164 203.313456 
+Q 522.4572 203.313456 522.4572 199.233072 
+L 522.4572 167.100048 
+Q 522.4572 163.019664 518.2164 163.019664 
+L 386.7516 163.019664 
+Q 382.5108 163.019664 382.5108 167.100048 
+L 382.5108 199.233072 
+Q 382.5108 203.313456 386.7516 203.313456 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="patch_9">
+    <path d="M 105.7986 256.868496 
+L 438.7014 256.868496 
+Q 442.9422 256.868496 442.9422 252.788112 
+L 442.9422 230.856048 
+Q 442.9422 226.775664 438.7014 226.775664 
+L 105.7986 226.775664 
+Q 101.5578 226.775664 101.5578 230.856048 
+L 101.5578 252.788112 
+Q 101.5578 256.868496 105.7986 256.868496 
+z
+" clip-path="url(#pa2f33116ff)" style="fill: #fdf2d6; stroke: #f2a600; stroke-width: 1.2; stroke-linejoin: miter"/>
+   </g>
+   <g id="text_1">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #1f1f1f" x="272.25" y="34.916384" transform="rotate(-0 272.25 34.916384)">Will more threads make this loop faster?</text>
+   </g>
+   <g id="text_2">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(227.714648 78.621154)">Is the loop big enough?</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(209.961602 88.030422)">(≳ 30–60 K cheap elements here)</text>
+   </g>
+   <g id="text_3">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(38.911344 78.643732)">No: fork-join overhead</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(51.428258 88.053)">wins. Stay serial.</text>
+   </g>
+   <g id="text_4">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(227.733906 129.754201)">What limits it? (roofline:</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(239.232148 138.952131)">intensity vs ridge)</text>
+   </g>
+   <g id="text_5">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(45.559516 176.11488)">Memory-bound (DRAM):</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(39.335258 185.524148)">~2 threads saturate the bus.</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(40.573734 194.722078)">Fix data movement instead.</text>
+   </g>
+   <g id="text_6">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(239.976562 175.986633)">Compute-bound:</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(241.034414 185.350745)">scales with cores</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(220.270508 194.638987)">(SMT only if latency-bound)</text>
+   </g>
+   <g id="text_7">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(425.341773 175.986633)">Shared writes?</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(409.179156 185.184563)">use reduction / private,</text>
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; fill: #1f1f1f" transform="translate(405.988336 194.638987)">pad against false sharing</text>
+   </g>
+   <g id="text_8">
+    <text style="font-size: 8.5px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #1f1f1f" x="272.25" y="244.013486" transform="rotate(-0 272.25 244.013486)">Uneven work or uneven cores?  →  schedule(dynamic, chunk ≫ 10 ns of work)</text>
+   </g>
+   <g id="patch_10">
+    <path d="M 272.25 48.00384 
+Q 272.25 56.92968 272.25 64.625683 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 274.15 60.825683 
+L 272.25 64.625683 
+L 270.35 60.825683 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="patch_11">
+    <path d="M 182.133 81.15696 
+Q 160.929 81.15696 140.954837 81.15696 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 144.754837 83.05696 
+L 140.954837 81.15696 
+L 144.754837 79.25696 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_9">
+    <g id="patch_12">
+     <path d="M 152.3215 88.910866 
+L 169.5365 88.910866 
+L 169.5365 73.403054 
+L 152.3215 73.403054 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="160.929" y="83.227272" transform="rotate(-0 160.929 83.227272)">no</text>
+   </g>
+   <g id="patch_13">
+    <path d="M 272.25 96.4584 
+Q 272.25 106.65936 272.25 115.630483 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 274.15 111.830483 
+L 272.25 115.630483 
+L 270.35 111.830483 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_10">
+    <g id="patch_14">
+     <path d="M 275.7775 114.512719 
+L 295.2275 114.512719 
+L 295.2275 98.806001 
+L 275.7775 98.806001 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="285.5025" y="108.630219" transform="rotate(-0 285.5025 108.630219)">yes</text>
+   </g>
+   <g id="patch_15">
+    <path d="M 213.939 142.36272 
+Q 171.531 152.56368 130.318731 162.477015 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 134.457704 163.435608 
+L 130.318731 162.477015 
+L 133.568989 159.740992 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_11">
+    <g id="patch_16">
+     <path d="M 126.7775 155.3657 
+L 179.1775 155.3657 
+L 179.1775 139.5607 
+L 126.7775 139.5607 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="152.9775" y="149.4832" transform="rotate(-0 152.9775 149.4832)">low intensity</text>
+   </g>
+   <g id="patch_17">
+    <path d="M 272.25 147.4632 
+Q 272.25 155.11392 272.25 161.534803 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 274.15 157.734803 
+L 272.25 161.534803 
+L 270.35 157.734803 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_12">
+    <g id="patch_18">
+     <path d="M 273.650625 163.01642 
+L 297.354375 163.01642 
+L 297.354375 147.21142 
+L 273.650625 147.21142 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="285.5025" y="157.13392" transform="rotate(-0 285.5025 157.13392)">high</text>
+   </g>
+   <g id="patch_19">
+    <path d="M 335.862 142.36272 
+Q 372.969 152.56368 408.890156 162.438644 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 405.729726 159.599333 
+L 408.890156 162.438644 
+L 404.72245 163.263401 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+   <g id="text_13">
+    <g id="patch_20">
+     <path d="M 371.993625 155.266247 
+L 416.352375 155.266247 
+L 416.352375 139.660153 
+L 371.993625 139.660153 
+z
+" style="fill: #ffffff; stroke: #ffffff; stroke-linejoin: miter"/>
+    </g>
+    <text style="font-size: 8px; font-family: 'Segoe UI', 'DejaVu Sans'; text-anchor: middle; fill: #5c5c5c" x="394.173" y="149.582653" transform="rotate(-0 394.173 149.582653)">also check</text>
+   </g>
+   <g id="patch_21">
+    <path d="M 272.25 202.548384 
+Q 272.25 215.04456 272.25 226.310899 
+" style="fill: none; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+    <path d="M 274.15 222.510899 
+L 272.25 226.310899 
+L 270.35 222.510899 
+z
+" style="fill: #5c5c5c; stroke: #5c5c5c; stroke-width: 1.1; stroke-linecap: round"/>
+   </g>
+  </g>
+ </g>
+ <defs>
+  <clipPath id="pa2f33116ff">
+   <rect x="7.2" y="7.2" width="530.1" height="255.024"/>
+  </clipPath>
+ </defs>
+</svg>

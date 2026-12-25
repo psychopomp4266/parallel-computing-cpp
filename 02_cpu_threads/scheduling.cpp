@@ -200,7 +200,7 @@ int main()
             std::printf("%-11s %2d %9.1f %8.2f %20.2f%s\n", kSched[s], T, st.median * 1e3,
                         t_serial / st.median, im,
                         benchmark::is_noisy(st.median, st.min) ? "  *noisy" : "");
-            csv << "A," << kSched[s] << ',' << T << ',' << st.median << ','
+            csv << "A,\"" << kSched[s] << "\"," << T << ',' << st.median << ','
                 << t_serial / st.median << ',' << im << ',' << chk << '\n';
         }
         std::printf("\n");
@@ -215,7 +215,7 @@ int main()
         for (int r = 0; r < 11; ++r) v.push_back(uniform(4, Sched(s)));
         const double m = benchmark::analyze(v).median;
         std::printf("%-11s %10.1f %12.3f\n", kSched[s], m * 1e6, m * 1e9 / NB);
-        csv << "B," << kSched[s] << ",4," << m << ",,,\n";
+        csv << "B,\"" << kSched[s] << "\",4," << m << ",,,\n";
     }
     benchmark::keep(g_b[NB / 2]);
     return 0;

@@ -1,0 +1,641 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Parallel computing, from zero</title><style>
+@page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+body { font-family: 'Segoe UI', system-ui, sans-serif; font-size: 10.2pt; line-height: 1.45; color: #1f1f1f; }
+h1 { font-size: 21pt; margin: 0 0 6pt; color: #1f1f1f; break-before: page; }
+h1.first { break-before: auto; }
+h2 { font-size: 14pt; margin: 20pt 0 6pt; padding-bottom: 3pt; border-bottom: 2px solid #257de0; break-after: avoid; }
+h3 { font-size: 11.5pt; margin: 12pt 0 4pt; break-after: avoid; }
+p { margin: 4pt 0 6pt; }
+strong { color: #111; }
+ul, ol { margin: 3pt 0 6pt 16pt; padding-left: 8pt; }
+li { margin: 2pt 0; }
+code { font-family: Consolas, monospace; font-size: 9pt; background: #f3f3f3; padding: 0 2pt; border-radius: 2px; }
+pre { background: #f6f6f6; padding: 6pt; border-radius: 4px; overflow-x: auto; font-size: 8.5pt; }
+table { border-collapse: collapse; margin: 6pt 0 10pt; font-size: 8.8pt; width: 100%; break-inside: avoid; }
+th, td { border-bottom: 1px solid #e3e3e3; padding: 3pt 5pt; text-align: left; vertical-align: top; }
+th { background: #f4f7fc; font-weight: 600; }
+figure { margin: 10pt 0 12pt; break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; max-height: 120mm; }
+figure.web img { max-height: 70mm; }
+figcaption { font-size: 8.6pt; color: #5c5c5c; text-align: left; margin-top: 4pt; }
+figcaption .src { display: block; margin-top: 2pt; font-size: 8pt; color: #707070; }
+.title { text-align: center; padding-top: 55mm; }
+.title h1 { font-size: 30pt; break-before: auto; }
+.title .sub { font-size: 13pt; color: #5c5c5c; margin-top: 8pt; }
+.title .meta { font-size: 10pt; color: #707070; margin-top: 30mm; line-height: 1.7; }
+.toc { columns: 2; column-gap: 12mm; font-size: 9.6pt; }
+.toc div { break-inside: avoid; margin: 2pt 0; }
+.toc .mod { font-weight: 700; margin-top: 8pt; color: #257de0; }
+.toc a { color: #1f1f1f; text-decoration: none; }
+.callout { background: #f4f7fc; border-left: 3px solid #257de0; padding: 6pt 9pt; margin: 8pt 0; font-size: 9.6pt; }
+.modintro { color: #5c5c5c; font-size: 10.5pt; margin-bottom: 8pt; }
+a { color: #1757ac; }
+</style></head><body><div class="title"><h1>Parallel computing, from zero</h1>
+<div class="sub">A learning record: CPU threads, SIMD and (next) the GPU, measured on this laptop</div>
+<div class="meta">Intel i7-11370H (4 cores / 8 threads, AVX-512) · NVIDIA RTX 3050 Laptop (sm_86, 4 GB)<br>
+Companion to UCSD ECE 226 (page numbers [pNNN] refer to ECE226_merged.pdf)<br>
+Generated 2026-12-25 from LEARNING_LOG.md by docs/build_learn.py</div></div>
+<h1>How to read this document</h1>
+<div class="callout">Every experiment section has the same parts: <b>Concept</b> (what it is), <b>Why it matters</b> (where it shows up, including GPUs and deep learning), <b>What we built</b> (file paths in the repository), <b>Results</b> (measured numbers), then figures, then <b>What to understand</b>, <b>Problems</b> and <b>Resolution / next</b>. Charts are drawn from the raw CSV files in <code>results/</code>; diagrams and decision trees summarise the lessons. Images from the web carry their source and licence under the figure.</div>
+<figure><img src="learn_assets/method_flow.svg" alt=""><figcaption><b>Figure 1.</b> The method used for every experiment in this project.</figcaption></figure>
+<p>Failed predictions are kept on purpose: each one taught something (the hidden read in 1.2, the clock assumption in 1.3, the OS-noise bug in 2.2b, false sharing hiding in 2.4, the compiler's AoSoA code in 3.4).</p>
+<figure><img src="learn_assets/roadmap.svg" alt=""><figcaption><b>Figure 2.</b> Project roadmap (PLAN.md). Green = finished modules.</figcaption></figure>
+<h1>Contents</h1><div class="toc">
+<div class="mod">Module 1: Measurement and the roofline</div>
+<div><a href="#s1.1">1.1&nbsp; Compiler optimisation flags</a></div>
+<div><a href="#s1.2">1.2&nbsp; Memory hierarchy &amp; bandwidth</a></div>
+<div><a href="#s1.3">1.3&nbsp; Peak compute: ILP, SIMD, cores, SMT, clocks</a></div>
+<div><a href="#s1.4">1.4&nbsp; Dead-code elimination &amp; float precision</a></div>
+<div class="mod">Module 2: Threads with OpenMP</div>
+<div><a href="#s2.1">2.1&nbsp; Memory bandwidth vs thread count</a></div>
+<div><a href="#s2.2">2.2&nbsp; When threads pay off: scaling, fork-join overhead, Amdahl</a></div>
+<div><a href="#s2.2b">2.2b&nbsp; Measurement robustness: OS noise when every hardware thread is busy</a></div>
+<div><a href="#s2.3">2.3&nbsp; Data races, critical, atomic, reduction</a></div>
+<div><a href="#s2.4">2.4&nbsp; False sharing</a></div>
+<div><a href="#s2.5">2.5&nbsp; Loop scheduling: static, dynamic, guided</a></div>
+<div class="mod">Module 3: SIMD and vectorisation</div>
+<div><a href="#s3.1">3.1&nbsp; Auto-vectorisation: what the compiler can and can&#x27;t do</a></div>
+<div><a href="#s3.2">3.2&nbsp; Reductions by hand: multiple accumulators, intrinsics, Kahan</a></div>
+<div><a href="#s3.3">3.3&nbsp; Branches vs masks</a></div>
+<div><a href="#s3.4">3.4&nbsp; Data layout: AoS vs SoA vs AoSoA</a></div>
+<div class="mod">Appendix</div><div><a href="#sources">Image and data sources</a></div></div>
+<h1 id="m1">Module 1: Measurement and the roofline</h1>
+<h2 id="s1.1">1.1&nbsp; Compiler optimisation flags</h2>
+<p class="modintro">Recorded 2026-12-17</p>
+<p><strong>Concept.</strong> The compiler turns C++ into machine instructions. <code>/Od</code> translates literally (every variable in memory,
+one element at a time). <code>/O2</code> keeps values in registers, removes redundant work and <strong>auto-vectorises</strong> loops (SIMD).
+<code>/arch:AVX2</code> / <code>/arch:AVX512</code> allow wider SIMD instructions.</p>
+<p><strong>Why it matters.</strong> Every performance number depends on the flags. Timing unoptimised code measures the compiler, not
+the hardware. Used in every benchmark, every production build, and in GPU work too (<code>nvcc -O3 -arch=sm_86</code>).</p>
+<p><strong>What we built.</strong> <code>common/msvc.bat</code> (loads the MSVC environment for scripts); rebuilt <code>axpy_test/axpy_serial.cpp</code>
+4 ways into <code>axpy_test/build/</code>; vectorisation report with <code>/Qvec-report:2</code>.</p>
+<p><strong>Results.</strong> Median per pass, N = 10 M: <code>/Od</code> 54 ms · original exe 5.7–6.6 ms · <code>/O2</code> 5.0 ms · AVX2 4.3 ms ·
+AVX-512 5.9 ms. The timed loop (line 404) is reported as vectorised.</p>
+<figure><img src="learn_assets/1_1_flags.svg" alt=""><figcaption><b>Figure 3.</b> Build flags decide which limit you hit: /Od is instruction-bound, every /O2 build is memory-bound, so SIMD width barely matters.</figcaption></figure>
+<p><strong>What to understand.</strong> The same source is <em>instruction-bound</em> at <code>/Od</code> and <em>memory-bound</em> at <code>/O2</code>, so flags change
+which limit you hit. Wider SIMD barely helps memory-bound code. Run-to-run spread is about 15%, so smaller differences
+are noise.</p>
+<p><strong>Problems.</strong> The original build flags were never recorded. My first guess (that it was unoptimised) was wrong.</p>
+<p><strong>Resolution / next.</strong> Every build now goes through a <code>build.bat</code> that records its flags. → 1.2</p>
+<h2 id="s1.2">1.2&nbsp; Memory hierarchy &amp; bandwidth</h2>
+<p class="modintro">Recorded 2026-12-17</p>
+<p><strong>Concept.</strong> Memory is a pyramid: registers → L1 (48 KB/core) → L2 (1.25 MB/core) → L3 (12 MB shared) → DRAM
+(16 GB, 51.2 GB/s theoretical). Smaller levels are faster. <strong>Bandwidth</strong> = bytes moved per second. Caches move whole
+64-byte lines. A store to an uncached line first <em>reads</em> it (<strong>read-for-ownership</strong>). Streaming stores skip that read.</p>
+<p><strong>Why it matters.</strong> Most real kernels (element-wise ops, activations, norms, LLM decode) are limited by bandwidth,
+not arithmetic. This is the left side of the roofline [ECE226 p214]. On GPUs, the same idea drives shared-memory tiling.</p>
+<p><strong>What we built.</strong> <code>01_measurement/axpy_size_sweep.cpp</code> (+ <code>build.bat</code>, harness <code>common/bench.h</code>): AXPY, AXPY with
+streaming stores, copy, and copy with streaming stores, for N = 1 K…64 M. → <code>results/axpy_size_sweep.csv</code>.</p>
+<p><strong>Results.</strong> AXPY: L1 ~300 GB/s, L2 ~175, L3 100→50, DRAM <strong>~32 GB/s</strong> (one core). Streaming stores: ~40 GB/s
+even in L1, and no gain at DRAM sizes.</p>
+<figure><img src="learn_assets/1_2_sweep.svg" alt=""><figcaption><b>Figure 4.</b> AXPY ~300 GB/s in L1, ~175 in L2, 100→50 in L3, ~32 GB/s from DRAM. Streaming stores (_nt) bypass the cache and lose whenever data would have fitted. Data: results/axpy_size_sweep.csv</figcaption></figure><figure class="web"><img src="learn_assets/web/ComputerMemoryHierarchy.svg" alt=""><figcaption><b>Figure 5.</b> The memory hierarchy: each level is larger but slower than the one above.<span class="src">Source: Wikimedia Commons, "ComputerMemoryHierarchy.svg", by ComputerMemoryHierarchy.png: User:Danlash at en.wikipedia.org, Public domain, <a href="https://commons.wikimedia.org/wiki/File:ComputerMemoryHierarchy.svg">https://commons.wikimedia.org/wiki/File:ComputerMemoryHierarchy.svg</a></span></figcaption></figure>
+<p><strong>What to understand.</strong> You can see each cache level as a step. "AXPY speed" depends on the data size (a 10× range).
+One core gets only ~63% of DRAM peak, because it can only have a limited number of misses in flight (Little's law).
+In L2, axpy and copy process the same number of elements per second: the hidden read on copy makes them equal.</p>
+<p><strong>Problems.</strong> The prediction that copy with streaming stores would be 1.5× faster at DRAM sizes <strong>failed</strong>.</p>
+<p><strong>Resolution / next.</strong> Two hypotheses (a per-core bandwidth limit, or the CPU skipping the read for full-line
+writes). Test in Module 2 with 4 threads.</p>
+<h2 id="s1.3">1.3&nbsp; Peak compute: ILP, SIMD, cores, SMT, clocks</h2>
+<p class="modintro">Recorded 2026-12-17</p>
+<p><strong>Concept.</strong> Peak FLOP/s = cores × FMA units × SIMD lanes × 2 × clock. An FMA (<code>a*b+c</code>) has <strong>latency</strong> (cycles until
+its result is ready) and <strong>throughput</strong> (how many can start per cycle). To keep the units busy you need
+<em>independent</em> work: <strong>instruction-level parallelism (ILP)</strong>. <strong>SMT</strong> (2 hardware threads per core) shares one core's
+units between two threads. Laptop clocks change with load (turbo, power limits).</p>
+<p><strong>Why it matters.</strong> The right side of the roofline. It is the ceiling for compute-bound kernels (GEMM, convolution)
+[ECE226 p209–211]. The same latency-hiding idea is how GPUs work: many warps instead of many chains [p195].</p>
+<p><strong>What we built.</strong> <code>01_measurement/peak_flops.cpp</code>: templated FMA-chain kernel (scalar/SSE/AVX2/AVX-512), thread
+pinning via Windows topology, paired clock probe, and a <code>burn</code> mode for outside tools. Checked the assembly in
+<code>01_measurement/build/peak_flops.asm</code>. → <code>results/peak_flops.csv</code>.</p>
+<p><strong>Results (reproduced within 2%).</strong></p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>AVX2 chains 1/2/4/8/10/12/16/24</td>
+<td>14 / 28 / 56 / 109 / 128 / <strong>136</strong> / 106 / 108 GFLOP/s</td>
+</tr>
+<tr>
+<td>SIMD width (1 core)</td>
+<td>scalar 15.5 · SSE 62 · AVX2 136 · AVX-512 136 GFLOP/s</td>
+</tr>
+<tr>
+<td>Cores 1/2/3/4</td>
+<td>128 / 254 / 375 / <strong>472</strong> GFLOP/s (3.7×)</td>
+</tr>
+<tr>
+<td>SMT, 2 chains: 1 vs 2 threads on one core</td>
+<td>28 → 68 GFLOP/s (<strong>2×</strong>)</td>
+</tr>
+<tr>
+<td>SMT, 10 chains: 1 vs 2 threads on one core</td>
+<td>125 → 137 (≈ none)</td>
+</tr>
+<tr>
+<td>Windows counter, 12-chain load</td>
+<td>4.26 GHz → <strong>31.5 FLOP/cycle</strong> (theory 32)</td>
+</tr>
+</tbody>
+</table>
+<figure><img src="learn_assets/1_3_ilp_simd.svg" alt=""><figcaption><b>Figure 6.</b> Left: one dependent chain uses ~1/10 of the core; ~10–12 chains saturate it; 16+ spill registers. Right: lanes multiply throughput until the FMA units are full. Data: results/peak_flops.csv</figcaption></figure>
+<figure><img src="learn_assets/1_3_cores_smt.svg" alt=""><figcaption><b>Figure 7.</b> Left: core scaling. Right: two threads on one core (SMT, orange) double a 2-chain kernel but add nothing to a 10-chain kernel that already fills the units. Data: results/peak_flops.csv</figcaption></figure>
+<figure><img src="learn_assets/1_3_roofline.svg" alt=""><figcaption><b>Figure 8.</b> Measured roofline. Points below the roof are limited by something else (e.g. the naive sum by add latency). The L1 sum sits above the DRAM roof because its data comes from L1, not DRAM. Course: ECE226 p208–220. Numbers: results/machine_profile.md</figcaption></figure><figure class="web"><img src="learn_assets/web/Example_of_a_naive_Roofline_model.svg" alt=""><figcaption><b>Figure 9.</b> The roofline model: attainable performance is the lower of peak compute and bandwidth x arithmetic intensity.<span class="src">Source: Wikimedia Commons, "Example of a naive Roofline model.svg", by Giu.natale, CC BY-SA 4.0, <a href="https://commons.wikimedia.org/wiki/File:Example_of_a_naive_Roofline_model.svg">https://commons.wikimedia.org/wiki/File:Example_of_a_naive_Roofline_model.svg</a></span></figcaption></figure>
+<figure class="web"><img src="learn_assets/web/Hyper-threaded_CPU.png" alt=""><figcaption><b>Figure 10.</b> Simultaneous multithreading (Intel Hyper-Threading): two hardware threads share one core&#x27;s execution units.<span class="src">Source: Wikimedia Commons, "Hyper-threaded CPU.png", by Hellis, Public domain, <a href="https://commons.wikimedia.org/wiki/File:Hyper-threaded_CPU.png">https://commons.wikimedia.org/wiki/File:Hyper-threaded_CPU.png</a></span></figcaption></figure>
+<figure class="web"><img src="learn_assets/web/Pipeline_4_stage.svg" alt=""><figcaption><b>Figure 11.</b> An instruction pipeline: several instructions are in flight at once, each in a different stage. Independent instructions keep it full (ILP).<span class="src">Source: Wikimedia Commons, "Pipeline, 4 stage.svg", by en:User:Cburnett, CC BY-SA 3.0, <a href="https://commons.wikimedia.org/wiki/File:Pipeline,_4_stage.svg">https://commons.wikimedia.org/wiki/File:Pipeline,_4_stage.svg</a></span></figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>One dependent chain uses about 1/10 of the core's peak. Independent work (ILP) is what fills it.</li>
+<li>Too many chains spill registers to the stack (seen in the asm) and lose about 20%.</li>
+<li>AVX-512 = AVX2 at peak on this chip: one 512-bit unit vs two 256-bit units.</li>
+<li>More cores means a lower clock (power limit), so 4 cores give 3.7×, not 4×.</li>
+<li>SMT only helps when one thread leaves the units idle.</li>
+<li><strong>CPU roofline: peak ≈ 470–530 GFLOP/s (all cores), DRAM ≈ 32 GB/s (1 core). The ridge point is about 15 FLOP/byte
+  (1 core: 136/32 ≈ 4).</strong> AXPY's intensity is 2/12 ≈ 0.17, so it is deep in the memory-bound region.</li>
+</ul>
+<p><strong>Problems.</strong></p>
+<ol>
+<li>
+<p>v1 gave an impossible 36.5 FLOP/cycle. The clock was measured once while turbo was still ramping, and Part A ran
+   in one order only.</p>
+</li>
+<li>
+<p>v2 still had noisy clock estimates: about 30% background CPU load (Chrome, VS Code) and the Balanced power plan
+   move the clock within milliseconds.</p>
+</li>
+<li>
+<p>v3 values were still above 32 FLOP/cycle: the "4-cycle FMA latency" assumption was wrong.</p>
+</li>
+</ol>
+<p><strong>Resolution / next.</strong></p>
+<ol>
+<li>Added a 2 s warm-up, forward + backward sweeps, and pinned threads.</li>
+<li><strong>Paired measurement:</strong> alternating 3 ms probe/kernel slices, taking the median of the per-pair ratios.</li>
+<li>Checked against an independent instrument (Windows frequency counter): dependent FMA ≈ <strong>5 cycles</strong> at 4.63 GHz,
+   and peak is reached at 31.5/32 FLOP/cycle.</li>
+</ol>
+<p><strong>Lesson:</strong> when a result exceeds a physical limit, question the measurement's assumptions, and confirm with a
+second, independent instrument.</p>
+<p><strong>Next:</strong> → 1.4, then <code>results/machine_profile.md</code>.</p>
+<h2 id="s1.4">1.4&nbsp; Dead-code elimination &amp; float precision</h2>
+<p class="modintro">Recorded 2026-12-18</p>
+<p><strong>Concept.</strong> The optimiser may delete any computation whose result is never used (<strong>dead-code elimination</strong>), as long
+as the program's visible output is unchanged. Separately, a 32-bit float has a 24-bit significand: above 2²⁴ it can no
+longer represent every integer.</p>
+<p><strong>Why it matters.</strong> A benchmark that doesn't use its result can time an empty loop and report impossible speeds. Every
+benchmark library (Google Benchmark's <code>DoNotOptimize</code>, <code>triton.testing.do_bench</code>) has a guard for this. Float precision
+limits matter for long reductions (sums, norms, softmax denominators), and later for FP16/BF16 on the GPU.</p>
+<p><strong>What we built.</strong> <code>01_measurement/dce_demo.cpp</code>, built at <code>/O2</code> and <code>/Od</code> by <code>01_measurement/build.bat</code>.</p>
+<p><strong>Results.</strong> <code>/O2</code>: unused result <strong>0.000000 s</strong>; <code>keep(result)</code> 0.145 s; printed 0.116 s. <code>/Od</code>: all 0.25–0.33 s.
+Printed sum = <strong>16777216</strong> instead of 100000000.</p>
+<figure><img src="learn_assets/1_4_dce.svg" alt=""><figcaption><b>Figure 12.</b> Always consume results (benchmark::keep) and sanity-check against physical limits.</figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>
+<p>Always consume the result (<code>benchmark::keep</code>), and sanity-check every speed against a physical limit (here
+  bandwidth &gt; 300 GB/s or 0 s is impossible).</p>
+</li>
+<li>
+<p>The kept sum runs at only ~3 GB/s: a single dependent chain of float adds that the compiler may not reorder or
+  vectorise. That's the latency limit from 1.3 appearing in a real kernel.</p>
+</li>
+<li>
+<p>Float rounding silently ruins long sums. Pairwise/blocked summation or Kahan summation fixes it (Module 3).</p>
+</li>
+</ul>
+<p><strong>Problems.</strong> Building several programs from one script failed with "The input line is too long": each <code>msvc.bat</code>
+call re-ran VsDevCmd and appended to PATH again.</p>
+<p><strong>Resolution / next.</strong> <code>build.bat</code> loads the environment once, then calls <code>cl</code> directly.
+<strong>Module 1 is complete</strong> except a battery-vs-AC rerun (needs you to unplug).</p>
+<p><strong>Next section: Module 2 (threads with OpenMP).</strong> Start with the 1/2/4/8-thread versions of the size sweep, including
+copy vs streaming-store copy (the open question from 1.2), then races, reductions and false sharing.</p>
+<h1 id="m2">Module 2: Threads with OpenMP</h1>
+<h2 id="s2.1">2.1&nbsp; Memory bandwidth vs thread count</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> A <strong>thread</strong> is an independent instruction stream sharing the process's memory. OpenMP's
+<code>#pragma omp parallel</code> uses <strong>fork-join</strong>: a team of threads starts, each works on its part, and they all join at the
+end. With <strong>static partitioning</strong> each thread gets one contiguous chunk. <strong>Pinning</strong> fixes which core a thread runs
+on. Some resources are per core (L1, L2, FMA units); others are shared by all cores (L3, the DRAM bus).</p>
+<p><strong>Why it matters.</strong> Whether adding threads helps depends on which resource is the bottleneck. Private resources
+scale with cores; shared ones saturate. Every multi-core CPU, and every GPU, has this split. On the GPU it becomes
+"per-SM vs global memory" (Module 6). Memory-bound DL ops (element-wise, norms) behave like the DRAM rows here.</p>
+<p><strong>What we built.</strong> <code>common/topology.h</code> (core map + pinning, extracted from <code>01_measurement/peak_flops.cpp</code>);
+<code>02_cpu_threads/bandwidth_threads.cpp</code> + <code>build.bat</code>: read/axpy/copy/copy_nt × 8 sizes × {1,2,3,4,6,8} threads.
+→ <code>results/bandwidth_threads.csv</code>.</p>
+<p><strong>Results.</strong> axpy at 128 KB: 176 → <strong>1229 GB/s</strong> on 4 threads (7×). DRAM saturates by ~2 threads at 35–40 GB/s
+(read+write) / 44–50 GB/s (read). T=6 is slower than T=4 in cache. copy == copy_nt at every thread count.</p>
+<figure><img src="learn_assets/2_1_threads_bw.svg" alt=""><figcaption><b>Figure 13.</b> Left: 128 KB split over 4 cores fits in each L1 → 7× on 4 threads. Right: the shared DRAM bus saturates at 35–50 GB/s. Data: results/bandwidth_threads.csv</figcaption></figure><figure class="web"><img src="learn_assets/web/Fork_join.svg" alt=""><figcaption><b>Figure 14.</b> The fork-join model used by OpenMP: a master thread forks a team for each parallel region and joins it at the end.<span class="src">Source: Wikimedia Commons, "Fork join.svg", by Wikipedia user A1, CC BY 3.0, <a href="https://commons.wikimedia.org/wiki/File:Fork_join.svg">https://commons.wikimedia.org/wiki/File:Fork_join.svg</a></span></figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>
+<p><strong>Superlinear speedup</strong> is real. Splitting data across cores can move it into a faster cache. More than N× from
+  N cores is a sign the working set changed level, not that threads are magic.</p>
+</li>
+<li>
+<p>Memory-bound code stops scaling once the shared resource (DRAM bus) saturates: here after just 2 of 4 cores.
+  For AXPY at large N, more than 2 threads only add power draw.</p>
+</li>
+<li>
+<p><strong>Load imbalance:</strong> a parallel loop takes as long as its slowest thread. Unequal hardware (2 threads sharing a
+  core) plus equal chunks makes T=6 slower than T=4.</p>
+</li>
+<li>
+<p>The real DRAM ceiling (35–50 GB/s depending on read/write mix) is what the roofline should use, not 51.2.</p>
+</li>
+<li>Physical-limit reasoning settled the 1.2 question: copy at 40 GB/s cannot also pay a hidden read (that would
+  need 60 GB/s), so the CPU skips read-for-ownership on full-line writes.</li>
+</ul>
+<p><strong>Problems.</strong></p>
+<ol>
+<li>
+<p>Moving the topology code into a header caused two compile errors. A local <code>cpu_for</code> wrapper was ambiguous with
+   <code>topo::cpu_for</code> (argument-dependent lookup finds both), and <code>&lt;windows.h&gt;</code> defines <code>min</code>/<code>max</code> macros that break
+   <code>std::min</code>.</p>
+</li>
+<li>
+<p>Three predictions failed: DRAM ceiling, linear in-cache scaling, copy_nt advantage.</p>
+</li>
+</ol>
+<p><strong>Resolution / next.</strong></p>
+<ol>
+<li>Removed the wrapper; added <code>NOMINMAX</code> before <code>&lt;windows.h&gt;</code> in <code>common/topology.h</code>.</li>
+<li>Each failed prediction is explained above.</li>
+</ol>
+<p><strong>Next: 2.2.</strong> Compute-bound vs memory-bound scaling side by side, the cost of starting a parallel region
+(fork-join overhead), and measuring Amdahl's serial fraction.</p>
+<h2 id="s2.2">2.2&nbsp; When threads pay off: scaling, fork-join overhead, Amdahl</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong></p>
+<ul>
+<li><strong>Strong scaling:</strong> a fixed problem, more threads; speedup S(T) = t₁ / t_T.</li>
+<li><strong>Fork-join overhead:</strong> the cost of waking threads up and joining them at the end of a parallel region.</li>
+<li><strong>Amdahl's law:</strong> with serial fraction s, S(T) ≤ 1 / (s + (1−s)/T), so S can never exceed 1/s.</li>
+<li><strong>Static scheduling</strong> (<code>#pragma omp for schedule(static)</code>): each thread gets an equal, fixed share of the iterations.</li>
+</ul>
+<p><strong>Why it matters.</strong> It decides whether parallelising is worth it at all: small problems lose to the overhead,
+memory-bound problems hit the shared bus, and any serial part caps the gain. The same reasoning applies on GPUs:
+kernel launch overhead (Module 10), and the serial host code around kernels.</p>
+<p><strong>What we built.</strong> <code>02_cpu_threads/scaling.cpp</code> (+ <code>build.bat</code>): AXPY vs degree-256 polynomial on 1–8 threads,
+empty-region timing, serial-vs-parallel AXPY by size, and a poly run with a serial fraction s. → <code>results/scaling.csv</code>.</p>
+<p><strong>Results.</strong> poly <strong>4.03×</strong> on 4 threads (459 GFLOP/s); axpy <strong>1.25×</strong> max. 5–7 threads ≈ 3×. First region 507 µs,
+later regions ~0.4 µs. Parallel AXPY wins only above ~30–60 K elements. Amdahl fits the 4-thread data within ~10%.</p>
+<figure><img src="learn_assets/2_2_scaling.svg" alt=""><figcaption><b>Figure 15.</b> Left: compute-bound work scales with cores, memory-bound stalls at ~1.2×; 5–7 threads are stragglers under a static schedule. Right: each parallel region costs ~0.4 µs, so small loops lose. Data: results/scaling.csv</figcaption></figure>
+<figure><img src="learn_assets/2_2_amdahl.svg" alt=""><figcaption><b>Figure 16.</b> Measured speedups follow Amdahl&#x27;s law; any serial part caps the gain (s = 0.5 → never above 2×). Dashed lines use min(T, 4) cores. Data: results/scaling.csv</figcaption></figure><figure class="web"><img src="learn_assets/web/AmdahlsLaw.svg" alt=""><figcaption><b>Figure 17.</b> Amdahl&#x27;s law: speedup vs number of processors for different parallel fractions.<span class="src">Source: Wikimedia Commons, "AmdahlsLaw.svg", by Daniels220 at English Wikipedia, CC BY-SA 3.0, <a href="https://commons.wikimedia.org/wiki/File:AmdahlsLaw.svg">https://commons.wikimedia.org/wiki/File:AmdahlsLaw.svg</a></span></figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>
+<p>Scale only what's limited by <strong>per-core</strong> resources. Compute-bound work scales; DRAM-bound work stops after
+  ~2 threads.</p>
+</li>
+<li>
+<p>With a static schedule, a loop runs at the speed of its <strong>slowest</strong> thread. Uneven hardware (shared cores) or
+  uneven work gives stragglers. A simple model (shared-core threads at ~0.6 speed) predicted the 3.0× exactly.</p>
+</li>
+<li>
+<p>Parallel regions are cheap once the thread pool exists (~0.4 µs), but tiny loops still lose. Know your break-even
+  size.</p>
+</li>
+<li>
+<p>Amdahl: shrinking the serial part matters more than adding threads once s ≳ 10%.</p>
+</li>
+<li>Pinning 8 threads on a machine with background load creates collisions. "Use all hardware threads" is not
+  automatically best.</li>
+</ul>
+<p><strong>Problems.</strong> The T=2 point in Part A (1.76×) disagrees with the same configuration in Part C (2.04×), and the T=8
+results are erratic. Both come from background load sharing logical CPUs with pinned threads.</p>
+<p><strong>Resolution / next.</strong> Noted the outliers instead of hiding them; the rule stays "repeat and compare". Placement
+imbalance gets fixed in 2.5 with <code>schedule(dynamic)</code>.
+<strong>Next: 2.3.</strong> Correctness when threads share data: data races, <code>critical</code>, <code>atomic</code>, <code>reduction</code>, then false
+sharing (2.4) and scheduling (2.5).</p>
+<h2 id="s2.2b">2.2b&nbsp; Measurement robustness: OS noise when every hardware thread is busy</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> In fork-join code the team waits at the join barrier for its slowest thread. If the program occupies
+<strong>every</strong> logical CPU, any other runnable thread (OS service, editor) makes the scheduler pause one of ours, and that
+delay hits the whole team. This is <strong>OS noise / jitter</strong>. Separately, a benchmark's <strong>calibration</strong> step decides how
+long each measurement lasts. If calibration is fooled, the whole measurement can be.</p>
+<p><strong>Why it matters.</strong> HPC systems reserve cores for the OS for exactly this reason. The same "one straggler stalls
+everyone" effect appears in GPU kernels (one slow block), in distributed training (one slow worker per all-reduce,
+Module 17) and in any barrier-synchronised code. A harness that can't detect a disturbed measurement will report
+nonsense with full confidence.</p>
+<p><strong>What we built.</strong> <code>02_cpu_threads/diag_small_regions.cpp</code> (per-region timing in 5 pinning modes); <code>topo::pin_cached</code>
+in <code>common/topology.h</code>; <code>bench.h</code> v2 (<code>calibrate_inner</code> = fastest of 7 calls, plus <code>is_noisy()</code>); <code>*</code> markers in
+<code>bandwidth_threads</code> output.</p>
+<p><strong>Results.</strong> Before: 8-thread small-size results of 0.0–0.5 GB/s (1000× too slow), reproducible. Per-region
+worst cases with 8 threads: 0.5–34 ms in every pinning mode; re-pinning added ~1.6 µs per region. After both fixes:
+1–3 flagged points per full run, all at T=8; everything else consistent across runs.</p>
+<figure><img src="learn_assets/2_2b_regions.svg" alt=""><figcaption><b>Figure 18.</b> Per-region times for a tiny 8-thread AXPY (2000 regions per mode). Re-pinning adds ~1.6 µs; every mode with all 8 logical CPUs busy has multi-ms outliers (OS noise). Source: 02_cpu_threads/diag_small_regions.cpp, numbers from NOTES.md</figcaption></figure>
+<figure><img src="learn_assets/2_2b_debug_flow.svg" alt=""><figcaption><b>Figure 19.</b> How the anomaly was debugged: reproduce, read the raw data, isolate, test one hypothesis at a time. The first fix only moved the symptom.</figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>
+<p>Use all hardware threads only on a quiet, dedicated machine. Otherwise T = cores (4) or T = logical − 1 is often
+  faster <em>and</em> more predictable.</p>
+</li>
+<li>
+<p>System calls inside hot parallel regions (affinity, allocation, I/O) cost microseconds and can trigger
+  rescheduling. Do setup once.</p>
+</li>
+<li>
+<p>Robust benchmarking: calibrate on the best of several runs, make every measurement span much longer than typical
+  interference bursts, and flag results whose median is far from the minimum. Also look at raw columns
+  (<code>inner</code>, min vs median): they explained this bug.</p>
+</li>
+<li>
+<p>Removing the first suspected cause only moved the symptom. Keep testing until one explanation accounts for all
+  the evidence.</p>
+</li>
+</ul>
+<p><strong>Problems.</strong> The first fix (<code>pin_cached</code>) didn't remove the collapse; it moved it to other sizes. The remaining
+T=8 outliers (e.g. Amdahl s = 0.25, T = 8 = 0.57×) can't be eliminated on a non-dedicated laptop.</p>
+<p><strong>Resolution / next.</strong> Two-part fix, documented; noisy points are flagged rather than hidden.
+<strong>Next: 2.3.</strong> Data races and correct shared updates: <code>critical</code>, <code>atomic</code>, <code>reduction</code>.</p>
+<h2 id="s2.3">2.3&nbsp; Data races, critical, atomic, reduction</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> <code>x += v</code> on shared memory is load → add → store. Interleaved by two threads, an update is lost: a
+<strong>data race</strong>. In C++ a race is <strong>undefined behaviour</strong>: the compiler assumes it doesn't happen.</p>
+<ul>
+<li><code>critical</code>: a lock, so only one thread at a time runs the block.</li>
+<li><code>atomic</code>: a single indivisible hardware instruction (<code>lock xadd</code>).</li>
+<li><code>reduction(+:x)</code>: each thread accumulates privately, and OpenMP combines the partials once at the end.</li>
+</ul>
+<p><strong>Why it matters.</strong> Every shared counter, histogram, sum or gradient accumulation faces this. GPUs have the same
+menu: <code>atomicAdd</code>, warp/block reductions (Module 7). Distributed training's all-reduce is a reduction across
+machines (Module 17). And float reductions are why parallel results differ in the last bits.</p>
+<p><strong>What we built.</strong> <code>02_cpu_threads/races.cpp</code>: 6 versions of an exactly known integer sum (5 runs each,
+T = 1/4/8), plus a float reduction at T = 1/2/4/8 against a double reference. → <code>results/races.csv</code>.</p>
+<p><strong>Results.</strong> race_opt = exactly 1/T of the right answer; race_mem keeps 21–27 % of updates (distinct every run);
+critical 154 ns/elem (4 threads), atomic 12 ns, reduction 0.04 ns (4.8× faster than serial, correct). Float error:
+serial −4.13, parallel +0.87 / −0.88 / +0.62 for T = 2 / 4 / 8.</p>
+<figure><img src="learn_assets/2_3_races.svg" alt=""><figcaption><b>Figure 20.</b> Left: lock ≫ atomic ≫ private + combine (reduction). Right: race_opt returns exactly 1/T (the compiler kept per-thread totals in registers; the last store wins). Data: results/races.csv</figcaption></figure>
+<figure><img src="learn_assets/2_3_race_timeline.svg" alt=""><figcaption><b>Figure 21.</b> A data race: `total += 1` is load, add, store. Interleaved, one thread&#x27;s update overwrites the other&#x27;s.</figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>
+<p>A race's damage is unbounded. The compiler's legal assumptions turned it into "lose everything but one thread".
+  Testing can't prove a racy program correct. Reason about sharing instead.</p>
+</li>
+<li>
+<p>Correctness tools have very different costs: lock ≫ atomic ≫ private + combine. <strong>Contention</strong> (many threads,
+  one cache line) makes atomics slower with more threads.</p>
+</li>
+<li>
+<p>Rule: accumulate privately, combine rarely. That's what <code>reduction</code> does, and what GPU reductions do per warp and
+  per block.</p>
+</li>
+<li>
+<p>Float addition isn't associative, so parallel order changes results. Fixed schedule = reproducible for a given T.
+  Tree-shaped (parallel) sums are often more accurate than one long serial sum.</p>
+</li>
+</ul>
+<p><strong>Problems.</strong> My prediction that the optimised race "might look right" was wrong in an instructive way: the result
+was systematically ¼ or ⅛.</p>
+<p><strong>Resolution / next.</strong> Explained by the register-hoisting the compiler is allowed to do under UB.
+<strong>Next: 2.4.</strong> False sharing: threads that <em>don't</em> share variables, but do share a cache line.</p>
+<h2 id="s2.4">2.4&nbsp; False sharing</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> Caches keep copies coherent per <strong>64-byte line</strong> (MESI protocol: a core must own a line exclusively to
+write it). Two threads writing <em>different</em> variables in the <em>same</em> line force the line to bounce between their
+cores: <strong>false sharing</strong>. There's no race and the results are correct, but it's slow. The fix is padding/alignment
+(<code>alignas(64)</code>, or 128 on Intel because of adjacent-line prefetching).</p>
+<p><strong>Why it matters.</strong> Per-thread counters, statistics, histogram bins, queue heads, or OpenMP partial sums in an array
+<code>partial[thread_id]</code> are classic victims. GPUs have an analogue in shared-memory bank conflicts and atomic
+contention (Modules 6–7).</p>
+<p><strong>What we built.</strong> <code>02_cpu_threads/false_sharing.cpp</code> v2: plain vs atomic per-thread increments, strides
+8–256 B, 1/2/4/8 threads, Spread vs Pack placement. → <code>results/false_sharing.csv</code>.</p>
+<p><strong>Results.</strong> Atomic, same line: 4.4 ns (1 thread) → 17.7 (2 cores) → <strong>46.8 (4 cores)</strong> → 97 (8 threads); padded
+4.6–5.4. Plain (v2): 0.26 ns alone; 4 threads 2.01 ns same line vs 0.30 ns at 128 B. v1 plain showed almost no
+effect.</p>
+<figure><img src="learn_assets/2_4_false_sharing.svg" alt=""><figcaption><b>Figure 22.</b> Counters closer than 64 B share a cache line. Atomics (left) show classic false sharing: 4× on 2 cores, 10.6× on 4, 22× on 8 threads. Plain stores (right) show it once the loop is fast, plus the 128 B adjacent-line effect. Data: results/false_sharing.csv</figcaption></figure>
+<figure><img src="learn_assets/2_4_cacheline.svg" alt=""><figcaption><b>Figure 23.</b> False sharing: different variables, same cache line.</figcaption></figure><figure class="web"><img src="learn_assets/web/MESI_State_Transaction_Diagram.svg" alt=""><figcaption><b>Figure 24.</b> The MESI cache-coherence protocol: the four states (Modified, Exclusive, Shared, Invalid) a cache line moves between when cores read and write it. False sharing is this machinery working hard on a line nobody logically shares.<span class="src">Source: Wikimedia Commons, "MESI State Transaction Diagram.svg", by Ferry24.Milan, CC BY-SA 3.0, <a href="https://commons.wikimedia.org/wiki/File:MESI_State_Transaction_Diagram.svg">https://commons.wikimedia.org/wiki/File:MESI_State_Transaction_Diagram.svg</a></span></figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>False sharing costs scale with how many cores fight over the line (4× → 10× → 22×).</li>
+<li>
+<p>Whether it <em>shows</em> depends on the access pattern: store buffers and forwarding can hide it for plain stores,
+  atomics (and real-world read-modify-write patterns) expose it. "My test shows no false sharing" proves little.</p>
+</li>
+<li>
+<p>Pad hot per-thread data to 64 B, or better 128 B on Intel.</p>
+</li>
+<li>SMT siblings share an L1, so no ping-pong. They do share execution resources (atomic throughput halves).</li>
+</ul>
+<p><strong>Problems.</strong> v1's prediction failed (no effect across cores). v1→v2 changed the plain loop's speed 6× for reasons
+not yet verified (v1 asm not kept).</p>
+<p><strong>Resolution / next.</strong> Hypothesis (store buffer hiding the transfers) → test (atomics can't be hidden) → confirmed.
+Lesson for the method: always keep the asm listing of a version whose results you record.
+<strong>Next: 2.5.</strong> Loop scheduling: static vs dynamic vs guided on uneven work (Mandelbrot), including the T=5–7
+placement imbalance from 2.2.</p>
+<h2 id="s2.5">2.5&nbsp; Loop scheduling: static, dynamic, guided</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> A schedule decides which thread runs which iterations. <code>static</code>: equal contiguous blocks fixed in
+advance (zero runtime cost). <code>static,c</code>: round-robin chunks. <code>dynamic,c</code>: threads grab chunks from a shared counter at
+run time (balances automatically; one atomic per grab). <code>guided</code>: dynamic with shrinking chunks.
+<strong>Load imbalance</strong> = max thread busy time / mean.</p>
+<p><strong>Why it matters.</strong> Real work is rarely uniform (sparse matrices, ray tracing, variable-length sequences in NLP
+batches, adaptive meshes). The GPU equivalent is how blocks are distributed over SMs and the "tail effect" of the
+last wave (Module 5+). In LLM serving, continuous batching solves the same straggler problem [ECE226 p805–806].</p>
+<p><strong>What we built.</strong> <code>02_cpu_threads/scheduling.cpp</code>: Mandelbrot rows (418× cost range) with 5 schedules × T = 4/6/8,
+per-thread busy times; uniform cheap work to measure scheduling overhead. → <code>results/scheduling.csv</code>.</p>
+<p><strong>Results.</strong> Mandelbrot speedup at T=4: static 2.29× (imbalance 1.66) → dynamic,1 <strong>3.73× (1.00)</strong>; T=8 dynamic
+<strong>6.69× on 4 cores</strong>. Uniform work: static 0.016 ns/item, dynamic,1 <strong>10.6 ns/item</strong> (660× slower), dynamic,16 1.2.</p>
+<figure><img src="learn_assets/2_tree_threads.svg" alt=""><figcaption><b>Figure 25.</b> Decision tree distilled from Module 2 (experiments 2.1–2.5).</figcaption></figure>
+<figure><img src="learn_assets/2_5_scheduling.svg" alt=""><figcaption><b>Figure 26.</b> Left: dynamic balances uneven rows (and uneven cores at 6 threads); SMT pushes Mandelbrot to 6.7× on 4 cores. Right: dynamic,1 pays one contended atomic per item (660× slower than static). Data: results/scheduling.csv</figcaption></figure>
+<figure><img src="learn_assets/2_5_assign.svg" alt=""><figcaption><b>Figure 27.</b> Why static loses on Mandelbrot: the expensive middle rows all land on two threads. Interleaving or dynamic hand-out spreads them.</figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>
+<p>Uneven work + static = stragglers. Dynamic scheduling fixes uneven work <em>and</em> uneven hardware (shared cores,
+  background load).</p>
+</li>
+<li>
+<p>Dynamic isn't free: each grab is a contended atomic (~10 ns here). Choose a chunk so the work per chunk ≫ 10 ns.
+  Round-robin <code>static,1</code> over rows is a cheap middle ground, but over <em>elements</em> it kills SIMD and causes false
+  sharing.</p>
+</li>
+<li>
+<p>SMT helps latency-bound code (dependent scalar chains: Mandelbrot 6.7× on 4 cores) and not throughput-bound code
+  (8-chain poly ~0). Same rule as 1.3, now in a real kernel.</p>
+</li>
+</ul>
+<p><strong>Problems.</strong> guided underperformed my prediction (big early chunks caught the heavy rows).</p>
+<p><strong>Resolution / next.</strong> Explained above. <strong>Module 2 is complete.</strong> The checkpoint questions are in
+<code>02_cpu_threads/NOTES.md</code>.
+<strong>Next section: Module 3, SIMD/vectorisation:</strong> auto-vectorisation reports, why loops fail to vectorise (aliasing,
+dependencies), intrinsics, AoS vs SoA, and fixing the ~3 GB/s dependent float sum from 1.4 with multiple accumulators
+and Kahan summation.</p>
+<h1 id="m3">Module 3: SIMD and vectorisation</h1>
+<h2 id="s3.1">3.1&nbsp; Auto-vectorisation: what the compiler can and can&#x27;t do</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> <strong>SIMD</strong> = one instruction on several data elements (AVX2: 8 floats in a 256-bit register).
+<strong>Auto-vectorisation</strong>: the compiler turns a scalar loop into SIMD code, but only when it can prove the result is
+unchanged. Common blockers: dependencies between iterations, possible pointer <strong>aliasing</strong>, calls, control flow,
+non-contiguous access. Float reductions are blocked under strict IEEE semantics, because reordering additions changes
+rounding. <code>/fp:fast</code> permits reassociation and FMA contraction.</p>
+<p><strong>Why it matters.</strong> It's the cheapest parallelism there is (no threads, no sync), and within one core it's worth up to
+8× (FP32 AVX2) or more for latency-bound reductions. The same constraints decide whether GPU code is efficient: a warp
+is 32 lanes in lockstep [ECE226 p194, p199], and data dependencies, divergence and non-contiguous access hurt it the
+same way (Modules 6–7).</p>
+<p><strong>What we built.</strong> <code>03_simd/vec_cases.cpp</code> (16 loop patterns × vectorised/forced-scalar), <code>03_simd/build.bat</code>
+(<code>/fp:precise</code> and <code>/fp:fast</code> builds with <code>/Qvec-report:2</code>), <code>03_simd/report.py</code> (joins compiler verdicts with
+timings). → <code>results/vec_cases_*.csv</code>.</p>
+<p><strong>Results.</strong> Vectorised: scale 6.5×, relu 3.5×, int→float 3.1×, int sum 5–8×, sqrt 4× (honest), sin 7× (fast only),
+float sum <strong>19×</strong> (fast only). Not vectorised: call/recurrence/scatter (1200), early exit (506), stride 2 (1203),
+gather (1300), conditional store and blend (1100).</p>
+<figure><img src="learn_assets/3_1_vec_cases.svg" alt=""><figcaption><b>Figure 28.</b> 1× = not vectorised (see the reason codes in the table). sqrt&#x27;s 40× under /fp:precise is an errno artefact; float sum 19× and sin 7× need /fp:fast. Data: results/vec_cases_*_r1.csv</figcaption></figure>
+<figure><img src="learn_assets/3_1_vec_flow.svg" alt=""><figcaption><b>Figure 29.</b> Checklist distilled from 3.1 and 3.4, with MSVC reason codes (learn.microsoft.com, Vectorizer and parallelizer messages).</figcaption></figure><figure class="web"><img src="learn_assets/web/SIMD2.svg" alt=""><figcaption><b>Figure 30.</b> SIMD: one instruction operates on several data elements at once.<span class="src">Source: Wikimedia Commons, "SIMD2.svg", by Vadikus, CC BY-SA 4.0, <a href="https://commons.wikimedia.org/wiki/File:SIMD2.svg">https://commons.wikimedia.org/wiki/File:SIMD2.svg</a></span></figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>
+<p>Write loops the vectoriser can prove safe: unit stride, no cross-iteration dependency, no opaque calls, simple
+  selects. Check with <code>/Qvec-report:2</code>. Don't assume.</p>
+</li>
+<li>
+<p>A float reduction is serial unless you allow reordering (<code>/fp:fast</code>, or do it yourself with multiple accumulators;
+  see 3.2). Reordering trades bit-reproducibility for speed.</p>
+</li>
+<li>
+<p>Speedups are relative. A bad scalar baseline (aliasing, errno handling) inflates them. Report absolute ns/element too.</p>
+</li>
+<li><code>/fp:fast</code> changes more than vectorisation: FMA contraction, vector math libraries with different last bits.</li>
+<li>MSVC is conservative (no gathers, no general if-conversion here). Module 16 compares GCC/Clang.</li>
+</ul>
+<p><strong>Problems.</strong> Warnings fixed (<code>/std:c++17</code>, explicit macro marker). A 0.000 ns result: the compiler hoisted a pure
+call out of the timing loop. Fixed with <code>volatile</code> function pointers.</p>
+<p><strong>Resolution / next.</strong> <strong>Next: 3.2.</strong> Reductions by hand: multiple accumulators, AVX2/AVX-512 intrinsics, and accuracy
+(float vs double vs Kahan vs pairwise). This fixes the ~3 GB/s dependent float sum from 1.4.</p>
+<h2 id="s3.2">3.2&nbsp; Reductions by hand: multiple accumulators, intrinsics, Kahan</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> A reduction (sum, max, dot product, norm) is a dependency chain. Speed comes from breaking it into
+independent partial results: extra accumulators (ILP), SIMD lanes, threads, then combining at the end. Each split
+changes the order of float additions. A float has 24 significant bits: once the running sum is 2²⁴× bigger than the
+addends, they vanish. <strong>Kahan summation</strong> carries the lost low-order bits in a compensation variable. <strong>Intrinsics</strong>
+(<code>_mm256_add_ps</code>, …) write SIMD code directly when the compiler won't.</p>
+<p><strong>Why it matters.</strong> Reductions are everywhere in DL: softmax denominators, layer-norm statistics, loss sums, dot
+products in every GEMM, gradient all-reduce. GPU reductions (Module 7) use exactly this structure (per-thread → warp →
+block → grid), and numerical stability in FP16/BF16 (Module 12) is this accuracy problem at lower precision.</p>
+<p><strong>What we built.</strong> <code>03_simd/reductions.cpp</code>: 11 summation methods × 4 sizes (L1 → DRAM), bandwidth plus relative
+error against a double-Kahan reference. → <code>results/reductions.csv</code>.</p>
+<p><strong>Results.</strong> naive 4.2 GB/s everywhere; scalar ×8 = AVX2 ×1 ≈ 37–40; AVX2 ×8 <strong>208</strong> (L1); AVX-512 ×8 <strong>249</strong> (L1);
+DRAM 24 (1 thread) / 45 (4 threads). At 64 M elements: naive error <strong>50 %</strong>, multi-accumulator 1e-5…1e-6, Kahan and
+double <strong>2.9e-8</strong>; kahan_avx2 at 35 GB/s.</p>
+<figure><img src="learn_assets/3_2_reductions.svg" alt=""><figcaption><b>Figure 31.</b> Left: naive is latency-bound at 4.2 GB/s regardless of cache level; 8 chains = 8 lanes; 64 chains reach 208–249 GB/s in L1. Right: naive float sum of 64 M values is 50% wrong; more partial sums → smaller error; Kahan/double reach the floor. Data: results/reductions.csv</figcaption></figure>
+<figure><img src="learn_assets/3_2_chains.svg" alt=""><figcaption><b>Figure 32.</b> Why multiple accumulators (or SIMD lanes) help: they turn one long dependency chain into several that overlap.</figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>A latency-bound loop ignores the memory hierarchy (4.2 GB/s from L1 or DRAM alike). Fix the dependency chain first.</li>
+<li>
+<p>Independent chains are what matter, whether they come from accumulators, lanes or threads. Here they multiplied
+  to 50×.</p>
+</li>
+<li>
+<p>AVX-512's advantage appears when the limit is <em>instructions</em> (loads per cycle), not FLOPs.</p>
+</li>
+<li>
+<p>Blocked/partial sums are faster <strong>and</strong> more accurate than one long sum. A naive float sum of tens of millions of
+  values can be wildly wrong (50 %).</p>
+</li>
+<li>
+<p>Compensated summation (Kahan) gives float results at the rounding floor. Vectorised, it costs little.</p>
+</li>
+<li>Compiler flags can delete numerical tricks (<code>/fp:fast</code> vs Kahan). Know what reassociation permits.</li>
+</ul>
+<p><strong>Problems.</strong> None new; the AVX-512 prediction was wrong (explained above).</p>
+<p><strong>Resolution / next.</strong> <strong>Next: 3.3.</strong> Branches vs masks: branch prediction (sorted vs random data), branchless code,
+and AVX2 masked/blend intrinsics for the conditional loops MSVC refused to vectorise in 3.1.</p>
+<h2 id="s3.3">3.3&nbsp; Branches vs masks</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> CPUs <strong>predict</strong> branches and execute ahead speculatively. A misprediction flushes the pipeline (~20
+cycles here). <strong>Branchless</strong> code computes both outcomes and selects with a bitmask: no prediction needed, but always
+pays for both paths. SIMD can only work branchless (compare → mask → <code>and</code>/<code>blendv</code>/<code>maskstore</code>). GPUs run divergent
+warps the same way: both paths, masked (Module 7).</p>
+<p><strong>Why it matters.</strong> Filters, thresholds, ReLU, clipping, sparse/conditional updates, top-k. Data-dependent branches
+on random data are a hidden 5–10× slowdown. On GPUs, divergence within a warp similarly serialises both paths.</p>
+<p><strong>What we built.</strong> <code>03_simd/branches.cpp</code>: filtered sum and conditional store; branchy / branchless / AVX2 mask
+(<code>_mm256_cmp_ps</code>, <code>_mm256_and_ps</code>, <code>_mm256_blendv_ps</code>, <code>_mm256_maskstore_ps</code>) on sorted / random / periodic / 99 %
+data. → <code>results/branches.csv</code>.</p>
+<p><strong>Results.</strong> Filtered sum: branchy 0.56 (sorted) / <strong>2.8 (random)</strong> / 0.42 (periodic) ns; branchless 0.85
+everywhere; AVX2 mask <strong>0.036</strong> everywhere. Conditional store: branchy 0.27 / 2.7 ns; maskstore 0.083 ns.
+Misprediction ≈ 20 cycles.</p>
+<figure><img src="learn_assets/3_3_branches.svg" alt=""><figcaption><b>Figure 33.</b> Branch cost depends on the data: random input costs ~20 cycles per misprediction; the predictor learns sorted and periodic patterns. SIMD masks are flat and fastest. Data: results/branches.csv</figcaption></figure><figure class="web"><img src="learn_assets/web/Branch_prediction_2bit_saturating_counter-dia.svg" alt=""><figcaption><b>Figure 34.</b> A 2-bit saturating counter, a basic building block of branch predictors.<span class="src">Source: Wikimedia Commons, "Branch prediction 2bit saturating counter-dia.svg", by Branch_prediction_2bit_saturating_counter.gif: Afog derivative work: ENORMATOR (talk), CC BY-SA 3.0, <a href="https://commons.wikimedia.org/wiki/File:Branch_prediction_2bit_saturating_counter-dia.svg">https://commons.wikimedia.org/wiki/File:Branch_prediction_2bit_saturating_counter-dia.svg</a></span></figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>Branch cost depends on the <strong>data</strong>, not the code: the same loop is 5–10× slower on random input.</li>
+<li>
+<p>Branchless scalar is a trade-off (always pays both paths); SIMD masks are the real win, and they're what MSVC
+  couldn't generate for us in 3.1.</p>
+</li>
+<li>
+<p>Benchmarks of branchy code must state the data distribution, or they mean nothing.</p>
+</li>
+<li>Ground truth must come from a more precise computation (double), not from the "simple" version.</li>
+</ul>
+<p><strong>Problems.</strong> A false correctness failure (float reference near 2²⁴). Fixed with a double reference.</p>
+<p><strong>Resolution / next.</strong> <strong>Next: 3.4.</strong> Data layout: array-of-structs vs struct-of-arrays, and how layout decides
+whether code can be vectorised and how many bytes it drags through memory.</p>
+<h2 id="s3.4">3.4&nbsp; Data layout: AoS vs SoA vs AoSoA</h2>
+<p class="modintro">Recorded 2026-12-25</p>
+<p><strong>Concept.</strong> <strong>AoS</strong> (array of structs) stores each object's fields together; <strong>SoA</strong> (struct of arrays) stores each
+field contiguously; <strong>AoSoA</strong> stores blocks of N objects in SoA form. SIMD wants the same field of consecutive
+elements in consecutive memory. Caches and DRAM move whole lines, so unused fields in a line still cost bandwidth.</p>
+<p><strong>Why it matters.</strong> Layout often decides performance more than the algorithm: particle/physics codes, database column
+stores, and in DL the tensor layout (NCHW vs NHWC, interleaved vs planar complex), weight packing for GEMM kernels,
+and on GPUs <strong>memory coalescing</strong> (Module 6), which is SoA-vs-AoS for 32 threads at a time.</p>
+<p><strong>What we built.</strong> <code>03_simd/layout.cpp</code> v2: move / energy / scale_x over AoS, SoA, AoSoA (auto-vectorised) and AoSoA
+(intrinsics), in L2 and DRAM; asm inspected (<code>build/layout.asm</code>). → <code>results/layout.csv</code>.</p>
+<p><strong>Results.</strong> L2 move: AoS 1.70, SoA <strong>0.24</strong>, AoSoA-auto 1.37, AoSoA-intrinsics <strong>0.21</strong> ns/particle. DRAM scale_x:
+AoS 2.1, SoA <strong>0.25</strong> (8.6×), AoSoA-intrinsics 1.20.</p>
+<figure><img src="learn_assets/3_4_layout.svg" alt=""><figcaption><b>Figure 35.</b> SoA wins in cache (clean vector loads) and in DRAM (only useful bytes move: scale_x 8.6× faster than AoS). AoSoA needs intrinsics to show its potential with MSVC. Data: results/layout.csv</figcaption></figure>
+<figure><img src="learn_assets/3_4_aos_soa.svg" alt=""><figcaption><b>Figure 36.</b> AoS vs SoA in memory. An operation on x (dark) touches every particle&#x27;s whole record in AoS, but one contiguous run in SoA.</figcaption></figure>
+<p><strong>What to understand.</strong></p>
+<ul>
+<li>Prefer SoA (or AoSoA) for data processed in bulk. AoS forces shuffles and wastes cache-line bytes.</li>
+<li>
+<p>"Vectorized" in a compiler report says nothing about quality. Read the asm (78 <code>vmovss</code> + 72 <code>vinsertps</code> for 11
+  multiplies).</p>
+</li>
+<li>
+<p>Separate <em>layout</em> effects from <em>compiler</em> effects: AoSoA looked bad only because MSVC generated poor code for it.</p>
+</li>
+<li>In DRAM-bound code, time ≈ bytes actually moved. Count useful vs fetched bytes, including prefetcher pairs.</li>
+</ul>
+<p><strong>Problems.</strong> v1 suggested AoSoA ≈ AoS. The asm showed it was the compiler's element-by-element code.</p>
+<p><strong>Resolution / next.</strong> Added an intrinsics AoSoA → matches SoA. <strong>Module 3 is complete.</strong> Checkpoint questions are in
+<code>03_simd/NOTES.md</code>.
+<strong>Next section: Module 4, CPU memory hierarchy &amp; GEMM:</strong> strided access, transpose, loop order, cache blocking/tiling
+(arithmetic intensity of a tile [ECE226 p504–506]), SIMD + threads, compared with a BLAS library.</p>
+<h1 id="sources">Appendix: image and data sources</h1>
+<h3>Images from the web</h3><p>All from Wikimedia Commons, used under the licence shown. Downloaded by <code>docs/fetch_web_images.py</code>.</p><table><tr><th>Image</th><th>Author</th><th>Licence</th><th>Used in</th><th>Link</th></tr>
+<tr><td>ComputerMemoryHierarchy.svg</td><td>ComputerMemoryHierarchy.png: User:Danlash at en.wikipedia.org</td><td>Public domain</td><td>1.2</td><td><a href="https://commons.wikimedia.org/wiki/File:ComputerMemoryHierarchy.svg">commons</a></td></tr>
+<tr><td>Example of a naive Roofline model.svg</td><td>Giu.natale</td><td>CC BY-SA 4.0</td><td>1.3</td><td><a href="https://commons.wikimedia.org/wiki/File:Example_of_a_naive_Roofline_model.svg">commons</a></td></tr>
+<tr><td>Hyper-threaded CPU.png</td><td>Hellis</td><td>Public domain</td><td>1.3</td><td><a href="https://commons.wikimedia.org/wiki/File:Hyper-threaded_CPU.png">commons</a></td></tr>
+<tr><td>Pipeline, 4 stage.svg</td><td>en:User:Cburnett</td><td>CC BY-SA 3.0</td><td>1.3</td><td><a href="https://commons.wikimedia.org/wiki/File:Pipeline,_4_stage.svg">commons</a></td></tr>
+<tr><td>Fork join.svg</td><td>Wikipedia user A1</td><td>CC BY 3.0</td><td>2.1</td><td><a href="https://commons.wikimedia.org/wiki/File:Fork_join.svg">commons</a></td></tr>
+<tr><td>AmdahlsLaw.svg</td><td>Daniels220 at English Wikipedia</td><td>CC BY-SA 3.0</td><td>2.2</td><td><a href="https://commons.wikimedia.org/wiki/File:AmdahlsLaw.svg">commons</a></td></tr>
+<tr><td>MESI State Transaction Diagram.svg</td><td>Ferry24.Milan</td><td>CC BY-SA 3.0</td><td>2.4</td><td><a href="https://commons.wikimedia.org/wiki/File:MESI_State_Transaction_Diagram.svg">commons</a></td></tr>
+<tr><td>SIMD2.svg</td><td>Vadikus</td><td>CC BY-SA 4.0</td><td>3.1</td><td><a href="https://commons.wikimedia.org/wiki/File:SIMD2.svg">commons</a></td></tr>
+<tr><td>Branch prediction 2bit saturating counter-dia.svg</td><td>Branch_prediction_2bit_saturating_counter.gif: Afog derivative work: ENORMATOR (talk)</td><td>CC BY-SA 3.0</td><td>3.3</td><td><a href="https://commons.wikimedia.org/wiki/File:Branch_prediction_2bit_saturating_counter-dia.svg">commons</a></td></tr>
+<tr><td>Matrix multiplication diagram 2.svg</td><td>Lakeworks</td><td>CC BY-SA 3.0</td><td>4</td><td><a href="https://commons.wikimedia.org/wiki/File:Matrix_multiplication_diagram_2.svg">commons</a></td></tr>
+</table><h3>Charts and diagrams</h3><p>Drawn by <code>docs/figures.py</code> with matplotlib from the measured data in <code>results/</code> (file named in each caption). A few numbers that exist only in a module's NOTES.md are marked as such in figures.py. Colour palette: validated categorical palette (dataviz skill).</p><h3>Data files</h3><ul>
+<li><code>results/axpy_size_sweep.csv</code></li>
+<li><code>results/bandwidth_threads.csv</code></li>
+<li><code>results/bandwidth_threads_noisy.csv</code></li>
+<li><code>results/branches.csv</code></li>
+<li><code>results/false_sharing.csv</code></li>
+<li><code>results/layout.csv</code></li>
+<li><code>results/peak_flops.csv</code></li>
+<li><code>results/peak_flops_run1.csv</code></li>
+<li><code>results/races.csv</code></li>
+<li><code>results/reductions.csv</code></li>
+<li><code>results/scaling.csv</code></li>
+<li><code>results/scaling_noisy.csv</code></li>
+<li><code>results/scheduling.csv</code></li>
+<li><code>results/vec_cases_fast.csv</code></li>
+<li><code>results/vec_cases_fast_r1.csv</code></li>
+<li><code>results/vec_cases_fast_r2.csv</code></li>
+<li><code>results/vec_cases_precise.csv</code></li>
+<li><code>results/vec_cases_precise_r1.csv</code></li>
+<li><code>results/vec_cases_precise_r2.csv</code></li>
+</ul><h3>Course</h3><p>UCSD ECE 226, Optimization and Acceleration of Deep Learning on Various Hardware Platforms (Fall 2026); [pNNN] = page of ECE226_merged.pdf.</p></body></html>
